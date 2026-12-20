@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>有毒的湯 — Call of Cthulhu 7e 互動文字冒險 v14</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #0c0b0e;
+      --bg-panel: #151317;
+      --accent-red: #7a1c1c;
+      --accent-red-bright: #b82929;
+      --accent-brass: #b89862;
+      --text-parchment: #e8e0d2;
+      --text-muted: #9a8f80;
+      --border-dim: #312a27;
+    }
+    * { box-sizing: border-box; }
+    html { font-size: clamp(16px, 1.05vw, 21px); }
+    body {
+      margin: 0; padding: 0;
+      background-color: var(--bg-dark);
+      color: var(--text-parchment);
+      font-family: 'Noto Serif TC', Georgia, 'Times New Roman', serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 50% 15%, rgba(184, 152, 98, 0.08), transparent 55%),
+        radial-gradient(circle at 80% 85%, rgba(122, 28, 28, 0.08), transparent 45%),
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.01) 0px, rgba(255,255,255,0.01) 1px, transparent 1px, transparent 3px);
+      transition: background-color 0.8s ease;
+    }
+    #app.responsive-shell { width: min(92vw, 1180px); max-width: min(92vw, 1180px); }
+    .creator-shell { width: 100%; max-width: min(88vw, 1080px); }
+    @media (max-width: 768px) {
+      html { font-size: 15px; }
+      #app.responsive-shell { width: 96vw; max-width: 96vw; }
+      .creator-shell { max-width: 100%; }
+    }
+
+    /* 全螢幕濾鏡與特效層 */
+    #light-overlay, #candle-overlay, #vignette-overlay, #slash-overlay, #void-overlay, #whiteout-overlay {
+      position: fixed; inset: 0; pointer-events: none;
+    }
+    #light-overlay {
+      z-index: 35; opacity: 1;
+      background: radial-gradient(circle at 50% 0%, rgba(255, 224, 160, 0.16), transparent 68%);
+      transition: opacity 0.8s ease, background 0.8s ease;
+    }
+    #candle-overlay {
+      z-index: 36; opacity: 0;
+      background: radial-gradient(circle at 50% 42%, rgba(255, 196, 105, 0.14), rgba(255, 160, 60, 0.04) 28%, transparent 56%);
+      transition: opacity 0.8s ease;
+    }
+    body.has-candle.bulb-dim #candle-overlay,
+    body.has-candle.bulb-critical #candle-overlay,
+    body.has-candle.bulb-out #candle-overlay { opacity: 1; animation: candleBreath 3.6s ease-in-out infinite; }
+    @keyframes candleBreath { 0%, 100% { transform: scale(1); opacity: 0.92; } 50% { transform: scale(1.03); opacity: 1; } }
+
+    #vignette-overlay {
+      z-index: 40;
+      box-shadow: inset 0 0 85px rgba(0, 0, 0, 0.65);
+      background-color: rgba(0, 0, 0, 0);
+      transition: box-shadow 0.8s ease, background-color 0.8s ease;
+    }
+    #slash-overlay { z-index: 60; opacity: 0; overflow: hidden; }
+    #slash-overlay.active { opacity: 1; background-color: rgba(120, 8, 8, 0.3); animation: slashBgFade 1.3s ease-out forwards; }
+    @keyframes slashBgFade {
+      0% { background-color: rgba(190, 12, 12, 0.72); }
+      25% { background-color: rgba(120, 6, 6, 0.45); }
+      100% { background-color: rgba(0, 0, 0, 0); opacity: 0; }
+    }
+    .slash-line {
+      position: absolute; left: -20%; width: 140%; height: 14px; opacity: 0; transform-origin: center;
+      background: linear-gradient(90deg, transparent, #ff2b2b, #fff0f0, #ff1a1a, transparent);
+      box-shadow: 0 0 28px #ff1a1a, 0 0 60px #8a0000;
+    }
+    #slash-overlay.active .slash-1 { top: 28%; --r: -18deg; animation: slashCut 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    #slash-overlay.active .slash-2 { top: 52%; --r: -13deg; animation: slashCut 0.52s cubic-bezier(0.16, 1, 0.3, 1) 0.1s forwards; }
+    #slash-overlay.active .slash-3 { top: 72%; --r: 17deg; animation: slashCut 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards; }
+    @keyframes slashCut {
+      0% { opacity: 1; transform: rotate(var(--r, -16deg)) scaleX(0); }
+      45% { opacity: 1; transform: rotate(var(--r, -16deg)) scaleX(1); height: 22px; }
+      100% { opacity: 0; transform: rotate(var(--r, -16deg)) scaleX(1.05); height: 4px; }
+    }
+
+    #void-overlay { z-index: 62; opacity: 0; background: radial-gradient(circle at 50% 50%, rgba(70, 12, 82, 0.22), #000000 72%); }
+    #void-overlay.active { animation: voidEclipse 2.0s ease-out forwards; }
+    @keyframes voidEclipse { 0% { opacity: 0; transform: scale(1.2); } 30% { opacity: 0.96; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+
+    #whiteout-overlay { z-index: 65; background: #f5f2eb; opacity: 0; }
+    #whiteout-overlay.active { animation: whiteoutFade 2.2s ease-out forwards; }
+    @keyframes whiteoutFade { 0% { opacity: 0; } 30% { opacity: 0.96; } 100% { opacity: 0; } }
+
+    /* 燈泡五階段 */
+    body.bulb-flicker #light-overlay { background: radial-gradient(circle at 50% 0%, rgba(245, 208, 130, 0.13), transparent 60%); animation: bulbFlicker 4.2s infinite; }
+    body.bulb-flicker #vignette-overlay { box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.78); }
+    @keyframes bulbFlicker { 0%, 19%, 21%, 63%, 65%, 100% { opacity: 0.88; } 20%, 64% { opacity: 0.25; } }
+
+    body.bulb-dim #light-overlay { background: radial-gradient(circle at 50% 0%, rgba(210, 165, 92, 0.09), transparent 52%); opacity: 0.58; }
+    body.bulb-dim #vignette-overlay { box-shadow: inset 0 0 165px rgba(0, 0, 0, 0.92); background-color: rgba(4, 4, 8, 0.18); }
+
+    body.bulb-critical #light-overlay { background: radial-gradient(circle at 50% 0%, rgba(178, 118, 65, 0.07), transparent 44%); animation: bulbCritical 2.0s infinite; }
+    body.bulb-critical #vignette-overlay { box-shadow: inset 0 0 215px rgba(0, 0, 0, 0.96); background-color: rgba(3, 3, 6, 0.34); }
+    @keyframes bulbCritical { 0%, 30%, 34%, 70%, 73%, 100% { opacity: 0.42; } 31%, 33%, 71%, 72% { opacity: 0.04; } }
+
+    body.bulb-out #light-overlay { opacity: 0; }
+    body.bulb-out #vignette-overlay { box-shadow: inset 0 0 260px rgba(0, 0, 0, 0.99); background-color: rgba(0, 0, 0, 0.52); }
+    body.has-candle.bulb-out #vignette-overlay { box-shadow: inset 0 0 205px rgba(0, 0, 0, 0.94); background-color: rgba(0, 0, 0, 0.3); }
+
+    body.insane-mode #vignette-overlay {
+      box-shadow: inset 0 0 185px rgba(122, 18, 18, 0.82);
+      background-color: rgba(45, 5, 5, 0.18);
+      animation: insanePulse 3.2s ease-in-out infinite;
+    }
+    @keyframes insanePulse { 0%, 100% { box-shadow: inset 0 0 145px rgba(122, 18, 18, 0.65); } 50% { box-shadow: inset 0 0 200px rgba(186, 28, 28, 0.88); } }
+
+    .san-flash { animation: sanFlashAnim 0.8s ease-out; }
+    @keyframes sanFlashAnim {
+      0% { box-shadow: inset 0 0 160px rgba(196, 30, 30, 0.95); background-color: rgba(138, 20, 20, 0.25); }
+      100% { box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.85); background-color: transparent; }
+    }
+    .shake { animation: shakeAnim 0.45s cubic-bezier(.36,.07,.19,.97) both; }
+    @keyframes shakeAnim {
+      10%, 90% { transform: translate3d(-2px, 1px, 0); }
+      20%, 80% { transform: translate3d(4px, -2px, 0); }
+      30%, 50%, 70% { transform: translate3d(-5px, 2px, 0); }
+      40%, 60% { transform: translate3d(5px, -2px, 0); }
+    }
+    .violent-shake { animation: violentShakeAnim 0.9s cubic-bezier(.36,.07,.19,.97) both; }
+    @keyframes violentShakeAnim {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      8%, 24%, 40%, 56%, 72%, 88% { transform: translate3d(-12px, 7px, 0) rotate(-0.9deg); }
+      16%, 32%, 48%, 64%, 80% { transform: translate3d(13px, -8px, 0) rotate(1.0deg); }
+    }
+
+    /* 元件樣式 */
+    .panel-card { background-color: rgba(21, 19, 23, 0.96); border: 1px solid var(--border-dim); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7); }
+    .option-btn { background: linear-gradient(180deg, rgba(38, 32, 33, 0.97), rgba(24, 20, 22, 0.97)); border: 1px solid #473a35; color: var(--text-parchment); transition: all 0.2s ease; }
+    .option-btn:hover:not(:disabled) { border-color: var(--accent-brass); background: linear-gradient(180deg, rgba(62, 33, 30, 0.94), rgba(35, 19, 19, 0.97)); transform: translateY(-1px); box-shadow: 0 4px 16px rgba(122, 28, 28, 0.28); }
+    .option-btn.move-btn { background: linear-gradient(180deg, rgba(28, 27, 33, 0.96), rgba(18, 17, 22, 0.96)); border-color: #363442; }
+    .option-btn.move-btn:hover:not(:disabled) { border-color: #9e8c6c; background: linear-gradient(180deg, rgba(44, 39, 52, 0.94), rgba(26, 23, 33, 0.97)); }
+    .option-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .primary-btn { background: linear-gradient(180deg, #8e2424, #5c1414); border: 1px solid #c04a4a; color: #f6efe4; transition: all 0.2s ease; }
+    .primary-btn:hover:not(:disabled) { background: linear-gradient(180deg, #a82b2b, #701919); box-shadow: 0 0 22px rgba(184, 41, 41, 0.4); }
+    .tab-btn.active { border-color: var(--accent-brass); background-color: rgba(184, 152, 98, 0.14); color: #f2e8d5; }
+    .typing-cursor::after { content: '▋'; color: #b82929; margin-left: 2px; animation: blink 1s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .fade-in { animation: fadeIn 0.35s ease forwards; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .dice-number { font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(232, 224, 210, 0.25); }
+
+    .map-container { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1rem 0.5rem; }
+    .map-grid { display: grid; grid-template-columns: repeat(3, minmax(92px, 132px)); gap: 0.5rem; align-items: center; justify-items: center; }
+    .map-cell { width: 100%; padding: 0.55rem 0.4rem; border-radius: 0.5rem; border: 1px solid #59473a; background-color: rgba(28, 24, 22, 0.9); font-size: 0.85rem; color: #e8e0d2; text-align: center; }
+    .map-cell.center-room { border-color: #b89862; background-color: rgba(68, 44, 34, 0.55); font-weight: 700; }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #111013; }
+    ::-webkit-scrollbar-thumb { background: #3b312e; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #7a1c1c; }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen select-none">
+  <div id="light-overlay"></div>
+  <div id="candle-overlay"></div>
+  <div id="vignette-overlay"></div>
+  <div id="slash-overlay"><div class="slash-line slash-1"></div><div class="slash-line slash-2"></div><div class="slash-line slash-3"></div></div>
+  <div id="void-overlay"></div>
+  <div id="whiteout-overlay"></div>
+
+  <div id="app" class="responsive-shell flex-1 flex flex-col mx-auto px-3 sm:px-6 py-4 gap-3.5 relative" style="z-index: 20;">
+    <header class="w-full flex items-center justify-between gap-2 pb-3 border-b border-[#312a27]">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="bulb-dot" class="inline-block w-3 h-3 rounded-full bg-[#e6c97a] shadow-[0_0_10px_#e6c97a] shrink-0 transition-all"></span>
+        <h1 class="text-lg sm:text-xl font-bold tracking-[0.2em] text-[#e8e0d2] truncate">有毒的湯</h1>
+        <span class="hidden sm:inline text-xs sm:text-sm text-[#b89862] tracking-wider border-l border-[#3b312e] pl-2.5">Call of Cthulhu 7e · v14</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="audio-toggle-btn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm border border-[#3b312e] bg-[#19171b] hover:border-[#b89862] text-[#d8cfc2] transition flex items-center gap-1.5">
+          <span id="audio-icon">🔇</span><span id="audio-label">音效：關</span>
+        </button>
+        <button id="back-to-creator-btn" type="button" class="hidden px-3.5 py-1.5 rounded-lg text-xs sm:text-sm border border-[#3b312e] bg-[#19171b] hover:border-[#b82929] text-[#d8cfc2] transition">重創角色</button>
+      </div>
+    </header>
+
+    <!-- 角色創建畫面 -->
+    <section id="creator-screen" class="flex-1 flex flex-col justify-center items-center py-2 sm:py-4 fade-in">
+      <div class="creator-shell panel-card rounded-2xl p-5 sm:p-8 relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#b89862] to-transparent"></div>
+        <div class="text-center mb-5">
+          <p class="text-xs tracking-[0.35em] text-[#b89862] mb-1 uppercase">Investigator Creation</p>
+          <h2 class="text-2xl sm:text-4xl font-bold tracking-[0.18em] text-[#e8e0d2] mb-2">建立你的調查員</h2>
+          <p class="text-xs sm:text-sm text-[#a69b8c]">原作：泥紳士（日本 Seesaawiki 經典密閉式短劇本）</p>
+        </div>
+
+        <div class="mb-5 flex flex-col sm:flex-row sm:items-center gap-2 max-w-md mx-auto">
+          <label for="char-name-input" class="text-xs sm:text-sm text-[#b89862] shrink-0 tracking-wider">調查員姓名</label>
+          <input id="char-name-input" type="text" maxlength="16" value="無名氏" class="flex-1 bg-[#100f12] border border-[#3d3430] focus:border-[#b89862] outline-none rounded-lg px-3 py-2 text-sm sm:text-base text-[#e8e0d2]" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 mb-5">
+          <button type="button" data-tab="preset" class="tab-btn active rounded-xl py-2.5 text-xs sm:text-sm border border-[#3a312e] bg-[#19171b] text-[#c9bfb0] font-semibold transition">預設角色</button>
+          <button type="button" data-tab="roll" class="tab-btn rounded-xl py-2.5 text-xs sm:text-sm border border-[#3a312e] bg-[#19171b] text-[#c9bfb0] font-semibold transition">隨機擲骰</button>
+          <button type="button" data-tab="pointbuy" class="tab-btn rounded-xl py-2.5 text-xs sm:text-sm border border-[#3a312e] bg-[#19171b] text-[#c9bfb0] font-semibold transition">自由配點</button>
+        </div>
+
+        <div id="tab-preset" class="tab-panel mb-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button type="button" data-preset="detective" class="preset-card text-left rounded-xl p-4 border-2 border-[#b89862] bg-[#241b1a] transition">
+              <div class="flex items-center justify-between mb-1"><span class="font-bold text-base text-[#e8e0d2]">私家偵探</span><span class="text-xs text-[#b89862]">偵查 65%</span></div>
+              <p class="text-xs sm:text-sm text-[#a69b8c] leading-relaxed mb-2">敏銳的觀察力與基礎射擊訓練，擅長搜查與應變。</p>
+              <div class="text-xs text-[#c9bfb0]">射擊 50% · 閃避 45% · 聆聽 55%</div>
+            </button>
+            <button type="button" data-preset="scholar" class="preset-card text-left rounded-xl p-4 border border-[#3a312e] bg-[#141316] transition hover:border-[#7a1c1c]">
+              <div class="flex items-center justify-between mb-1"><span class="font-bold text-base text-[#e8e0d2]">神秘學者</span><span class="text-xs text-[#b89862]">圖書館 70%</span></div>
+              <p class="text-xs sm:text-sm text-[#a69b8c] leading-relaxed mb-2">熟稔古籍與博物學，意志堅定但體格較弱。</p>
+              <div class="text-xs text-[#c9bfb0]">博物學 55% · SAN 70 · 閃避 35%</div>
+            </button>
+            <button type="button" data-preset="surgeon" class="preset-card text-left rounded-xl p-4 border border-[#3a312e] bg-[#141316] transition hover:border-[#7a1c1c]">
+              <div class="flex items-center justify-between mb-1"><span class="font-bold text-base text-[#e8e0d2]">外科醫生</span><span class="text-xs text-[#b89862]">醫學 70%</span></div>
+              <p class="text-xs sm:text-sm text-[#a69b8c] leading-relaxed mb-2">精通血液與藥理，體質耐受度高。</p>
+              <div class="text-xs text-[#c9bfb0]">藥學 60% · CON 65 · 閃避 40%</div>
+            </button>
+          </div>
+        </div>
+
+        <div id="tab-roll" class="tab-panel hidden mb-5">
+          <div class="bg-[#121014] border border-[#2f2826] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-[#e8e0d2]">CoC 7e 標準擲骰規則</h3>
+              <p class="text-xs sm:text-sm text-[#9a8f80] mt-0.5">STR / CON / DEX / POW 為 3d6×5；INT 為 (2d6+6)×5；技能點數 = INT×2。</p>
+            </div>
+            <button id="reroll-stats-btn" type="button" class="primary-btn px-5 py-2.5 rounded-xl text-sm font-semibold shrink-0">重新擲骰</button>
+          </div>
+        </div>
+
+        <div id="tab-pointbuy" class="tab-panel hidden mb-5">
+          <div class="bg-[#121014] border border-[#2f2826] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+            <div>基礎屬性點數剩餘：<strong id="pb-attr-pool" class="text-base text-[#b89862]">0</strong> <span class="text-[#8a8073]">（單項 25–85）</span></div>
+            <div>技能加點剩餘：<strong id="pb-skill-pool" class="text-base text-[#b89862]">0</strong> <span class="text-[#8a8073]">（上限 80%）</span></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+          <div class="bg-[#111013] border border-[#2e2725] rounded-xl p-4">
+            <h4 class="text-xs sm:text-sm tracking-[0.2em] text-[#b89862] mb-3 font-semibold">基礎屬性</h4>
+            <div id="creator-attrs" class="space-y-2"></div>
+            <div class="mt-3 pt-3 border-t border-[#26201f] grid grid-cols-2 gap-2 text-xs sm:text-sm">
+              <div class="bg-[#1a171b] border border-[#3a2828] rounded-lg px-3 py-2 flex justify-between"><span class="text-[#b89a9a]">HP 體力</span><strong id="creator-hp" class="text-[#f0c7c7]">-</strong></div>
+              <div class="bg-[#1a171b] border border-[#2b3440] rounded-lg px-3 py-2 flex justify-between"><span class="text-[#9cb1c4]">SAN 理智</span><strong id="creator-san" class="text-[#cfe2f5]">-</strong></div>
+            </div>
+          </div>
+          <div class="bg-[#111013] border border-[#2e2725] rounded-xl p-4">
+            <h4 class="text-xs sm:text-sm tracking-[0.2em] text-[#b89862] mb-3 font-semibold">核心調查技能</h4>
+            <div id="creator-skills" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <div class="text-center">
+          <button id="start-game-btn" type="button" class="primary-btn px-10 py-3.5 rounded-xl text-base font-bold tracking-[0.22em]">進入劇本</button>
+          <p id="creator-warning" class="hidden text-xs sm:text-sm text-[#e06c6c] mt-2"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 遊戲主畫面 -->
+    <main id="game-screen" class="hidden flex flex-col gap-3.5 fade-in">
+      <section class="panel-card rounded-xl p-3.5 sm:p-4 grid grid-cols-2 md:grid-cols-6 gap-3.5 items-center">
+        <div class="col-span-2 md:col-span-1 flex flex-col min-w-0">
+          <span class="text-xs text-[#b89862] truncate" id="hud-archetype">私家偵探</span>
+          <span class="text-sm sm:text-base font-bold text-[#e8e0d2] truncate" id="hud-name">無名氏</span>
+          <div class="flex flex-wrap gap-1 mt-1">
+            <span id="hud-insane-badge" class="hidden px-2 py-0.5 rounded bg-[#6b1414] border border-[#ff4d4d] text-[11px] text-[#ffd6d6] font-bold animate-pulse">臨時瘋狂</span>
+            <span id="hud-bonus-badge" class="hidden px-2 py-0.5 rounded bg-[#233d29] border border-[#6ec481] text-[11px] text-[#c7f5d1] font-bold">靈感 +15%</span>
+            <span id="hud-ammo-badge" class="hidden px-2 py-0.5 rounded bg-[#2a241d] border border-[#b89862] text-[11px] text-[#e8cfa0] font-bold">.22 子彈 6/6</span>
+          </div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs sm:text-sm mb-1"><span class="text-[#b5a998]">HP</span><span id="hud-hp" class="font-bold text-[#e8e0d2]">10/10</span></div>
+          <div class="w-full h-2.5 bg-[#0b0a0d] rounded-full overflow-hidden border border-[#2f2826]"><div id="hud-hp-bar" class="h-full bg-gradient-to-r from-[#5e1414] to-[#b82929] transition-all duration-300" style="width:100%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs sm:text-sm mb-1"><span class="text-[#b5a998]">SAN</span><span id="hud-san" class="font-bold text-[#e8e0d2]">60/60</span></div>
+          <div class="w-full h-2.5 bg-[#0b0a0d] rounded-full overflow-hidden border border-[#2f2826]"><div id="hud-san-bar" class="h-full bg-gradient-to-r from-[#455666] to-[#8ea8c2] transition-all duration-300" style="width:100%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs sm:text-sm mb-1"><span class="text-[#b5a998]">CON</span><span id="hud-con" class="font-bold text-[#e8e0d2]">55</span></div>
+          <div class="w-full h-2.5 bg-[#0b0a0d] rounded-full overflow-hidden border border-[#2f2826]"><div id="hud-con-bar" class="h-full bg-gradient-to-r from-[#4c5e3a] to-[#8db569] transition-all duration-300" style="width:55%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs sm:text-sm mb-1"><span class="text-[#c9ab78]">掛鐘刻度</span><span id="hud-clock" class="font-bold text-[#e8e0d2]">0 / 24</span></div>
+          <div class="w-full h-2.5 bg-[#0b0a0d] rounded-full overflow-hidden border border-[#2f2826]"><div id="hud-clock-bar" class="h-full bg-gradient-to-r from-[#7a643c] to-[#b82929] transition-all duration-300" style="width:0%"></div></div>
+        </div>
+        <div class="col-span-2 md:col-span-1 flex items-center justify-end gap-2">
+          <button id="sheet-toggle-btn" type="button" class="flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm border border-[#4a3e37] bg-[#1e1a1b] hover:border-[#b89862] text-[#e8e0d2] transition">檔案</button>
+          <button id="log-toggle-btn" type="button" class="flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm border border-[#4a3e37] bg-[#1e1a1b] hover:border-[#b89862] text-[#e8e0d2] transition">紀錄</button>
+        </div>
+      </section>
+
+      <div class="bg-[#131115] border border-[#2b2422] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs sm:text-sm text-[#c4b8a6]">
+        <span id="hud-room-line" class="font-semibold text-[#e8e0d2]">目前位置：密閉水泥房</span>
+        <span id="hud-bulb-line" class="text-[#ebd088]">燈泡：明亮穩定</span>
+        <span id="hud-soup-line" class="text-[#d67878]">木碗：裝著紅色液體</span>
+      </div>
+
+      <section id="story-container" class="panel-card rounded-2xl p-5 sm:p-7 min-h-[190px] flex flex-col justify-between cursor-pointer" title="點擊可立即顯示完整文字">
+        <div>
+          <div class="flex items-center justify-between border-b border-[#2b2422] pb-2.5 mb-4">
+            <h2 id="scene-title" class="text-xl sm:text-2xl font-bold tracking-widest text-[#e8e0d2]">密閉水泥房</h2>
+            <span id="skip-hint" class="text-xs text-[#8a7f72]">點擊文字可加速顯示</span>
+          </div>
+          <div id="story-text" class="text-base sm:text-lg leading-[1.9] text-[#ebe3d5] whitespace-pre-line"></div>
+          <div id="whisper-text" class="hidden mt-3 text-sm sm:text-base italic text-[#df6868] tracking-wider"></div>
+        </div>
+        <div id="event-banner" class="hidden mt-4 pt-3 border-t border-[#382e29] text-sm sm:text-base font-semibold text-[#e3c284]"></div>
+      </section>
+
+      <section id="options-area" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pb-4"></section>
+    </main>
+
+    <!-- 結局畫面 -->
+    <section id="ending-screen" class="hidden flex-1 flex flex-col justify-center items-center py-6 fade-in">
+      <div class="panel-card rounded-2xl p-6 sm:p-10 w-full max-w-3xl text-center relative overflow-hidden">
+        <div id="ending-bar" class="absolute top-0 left-0 right-0 h-1.5 bg-[#8e2424]"></div>
+        <p id="ending-badge" class="text-xs tracking-[0.35em] text-[#b89862] mb-2 uppercase">ENDING</p>
+        <h2 id="ending-title" class="text-2xl sm:text-4xl font-bold tracking-widest text-[#e8e0d2] mb-4">結局</h2>
+        <div id="ending-desc" class="text-sm sm:text-base text-[#cfc6b8] leading-[1.9] text-left bg-[#111013] border border-[#2e2725] rounded-xl p-5 mb-6 whitespace-pre-line"></div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6 text-xs sm:text-sm">
+          <div class="bg-[#171519] border border-[#2f2826] rounded-lg p-3"><div class="text-[#8a8073] mb-1">結果</div><div id="end-status" class="font-bold text-[#e8e0d2]">-</div></div>
+          <div class="bg-[#171519] border border-[#2f2826] rounded-lg p-3"><div class="text-[#8a8073] mb-1">剩餘 HP</div><div id="end-hp" class="font-bold text-[#e8e0d2]">-</div></div>
+          <div class="bg-[#171519] border border-[#2f2826] rounded-lg p-3"><div class="text-[#8a8073] mb-1">剩餘 SAN</div><div id="end-san" class="font-bold text-[#e8e0d2]">-</div></div>
+          <div class="bg-[#171519] border border-[#2f2826] rounded-lg p-3"><div class="text-[#8a8073] mb-1">掛鐘刻度</div><div id="end-clock" class="font-bold text-[#e8e0d2]">-</div></div>
+        </div>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="replay-same-btn" type="button" class="primary-btn px-7 py-3 rounded-xl text-sm font-bold tracking-widest">以同角色重試</button>
+          <button id="replay-creator-btn" type="button" class="option-btn px-7 py-3 rounded-xl text-sm font-bold tracking-widest">重新建立角色</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 彈窗：舊紙張／書本閱讀 -->
+  <div id="doc-modal" data-close-modal class="hidden fixed inset-0 flex items-center justify-center bg-black/82 p-4" style="z-index: 70;">
+    <div class="panel-card rounded-2xl w-full max-w-xl max-h-[82vh] flex flex-col overflow-hidden border-[#59473a] fade-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#3a2f29]">
+        <h3 id="doc-title" class="text-base sm:text-lg font-bold tracking-widest text-[#e8e0d2]">紙條</h3>
+        <button type="button" data-close-modal class="text-[#9a8f80] hover:text-[#e8e0d2] text-2xl leading-none px-2">&times;</button>
+      </div>
+      <div id="doc-body" class="p-6 overflow-y-auto text-base sm:text-lg leading-[2] text-[#ded5c6] whitespace-pre-line bg-[#110f12] select-text"></div>
+      <div class="px-5 py-3 border-t border-[#2f2826] text-right">
+        <button type="button" data-close-modal class="option-btn px-5 py-2 rounded-lg text-xs sm:text-sm font-semibold">收起</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：調查員檔案與線索 -->
+  <div id="sheet-modal" data-close-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+    <div class="panel-card rounded-2xl w-full max-w-2xl max-h-[82vh] flex flex-col overflow-hidden fade-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#2f2826]">
+        <h3 class="text-base sm:text-lg font-bold tracking-wider text-[#e8e0d2]">調查員檔案與線索</h3>
+        <button type="button" data-close-modal class="text-[#9a8f80] hover:text-[#e8e0d2] text-2xl leading-none px-2">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <div>
+          <h4 class="text-xs sm:text-sm text-[#b89862] tracking-widest mb-2">屬性與技能</h4>
+          <div id="sheet-stats-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs sm:text-sm"></div>
+          <div id="sheet-skills-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs sm:text-sm mt-2"></div>
+          <div id="sheet-mythos-wrap" class="mt-2 text-xs sm:text-sm text-[#b587c9] hidden"></div>
+        </div>
+        <div>
+          <h4 class="text-xs sm:text-sm text-[#b89862] tracking-widest mb-2">獲得的線索與物品（點擊紙條可重新閱讀）</h4>
+          <div id="sheet-items-list" class="space-y-2"></div>
+        </div>
+        <div id="sheet-destroyed-wrap" class="hidden">
+          <h4 class="text-xs sm:text-sm text-[#e05252] tracking-widest mb-2">已永久毀損（大失敗）</h4>
+          <div id="sheet-destroyed-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：檢定與行動紀錄 -->
+  <div id="log-modal" data-close-modal class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+    <div class="panel-card rounded-2xl w-full max-w-lg max-h-[78vh] flex flex-col overflow-hidden fade-in">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-[#2f2826]">
+        <h3 class="text-base sm:text-lg font-bold tracking-wider text-[#e8e0d2]">檢定與行動紀錄</h3>
+        <button type="button" data-close-modal class="text-[#9a8f80] hover:text-[#e8e0d2] text-2xl leading-none px-2">&times;</button>
+      </div>
+      <div id="log-list" class="p-5 overflow-y-auto space-y-2 text-xs sm:text-sm text-[#c9bfb0] select-text"></div>
+    </div>
+  </div>
+
+  <!-- 彈窗：D100 擲骰檢定 -->
+  <div id="dice-modal" class="hidden fixed inset-0 flex items-center justify-center bg-black/82 p-4" style="z-index: 80;">
+    <div class="panel-card rounded-2xl w-full max-w-sm p-6 text-center border-[#4f3a32] fade-in">
+      <p id="dice-skill-name" class="text-xs sm:text-sm tracking-[0.25em] text-[#b89862] mb-1">技能檢定</p>
+      <p id="dice-target-info" class="text-xs sm:text-sm text-[#9a8f80] mb-5">目標值：60%（1d100）</p>
+      <div class="w-32 h-32 mx-auto rounded-2xl bg-[#0d0c0f] border-2 border-[#473832] flex items-center justify-center mb-4 shadow-inner">
+        <span id="dice-roll-value" class="dice-number text-5xl font-bold text-[#e8e0d2]">00</span>
+      </div>
+      <p id="dice-result-label" class="text-lg font-bold tracking-widest min-h-[28px] text-[#e8e0d2] mb-1">擲骰中……</p>
+      <p id="dice-result-desc" class="text-xs sm:text-sm text-[#a69b8c] min-h-[32px] mb-5 whitespace-pre-line"></p>
+      <button id="dice-confirm-btn" type="button" class="hidden primary-btn w-full py-2.5 rounded-xl text-sm font-semibold tracking-wider">確認結果</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const d = sides => Math.floor(Math.random() * sides) + 1;
+    const calcHP = con => Math.max(8, Math.floor((con + 60) / 10));
+
+    // =========================================================
+    // 1. Web Audio API 合成音效（精簡底層）
+    // =========================================================
+    const Sound = {
+      enabled: false, ctx: null, droneGain: null, oscs: [],
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.enabled) {
+          this.ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+          if (this.ctx?.state === 'suspended') this.ctx.resume();
+          this.startDrone();
+        } else this.stopDrone();
+        return this.enabled;
+      },
+      tone({ type = 'sine', freq, endFreq, vol = 0.05, dur = 0.1, delay = 0 }) {
+        if (!this.enabled || !this.ctx) return;
+        const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur * 0.95);
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(t); o.stop(t + dur + 0.01);
+      },
+      noise({ dur = 0.3, pow = 2, vol = 0.3, filter }) {
+        if (!this.enabled || !this.ctx) return;
+        const t = this.ctx.currentTime, len = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate), data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, pow);
+        const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
+        src.buffer = buf;
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        if (filter) {
+          const f = this.ctx.createBiquadFilter();
+          f.type = filter.type;
+          f.frequency.setValueAtTime(filter.freq, t);
+          if (filter.endFreq) f.frequency.exponentialRampToValueAtTime(filter.endFreq, t + dur * 0.9);
+          src.connect(f); f.connect(g);
+        } else src.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(t);
+      },
+      startDrone() {
+        if (!this.ctx || !this.enabled || this.droneGain) return;
+        const t = this.ctx.currentTime, f = this.ctx.createBiquadFilter();
+        this.droneGain = this.ctx.createGain();
+        this.droneGain.gain.setValueAtTime(0.001, t);
+        this.droneGain.gain.exponentialRampToValueAtTime(0.025, t + 1.5);
+        f.type = 'lowpass'; f.frequency.setValueAtTime(125, t);
+        f.connect(this.droneGain); this.droneGain.connect(this.ctx.destination);
+        this.oscs = [['sawtooth', 43], ['triangle', 46.5]].map(([type, freq]) => {
+          const o = this.ctx.createOscillator();
+          o.type = type; o.frequency.setValueAtTime(freq, t);
+          o.connect(f); o.start(t);
+          return o;
+        });
+      },
+      stopDrone() {
+        if (!this.droneGain || !this.ctx) return;
+        this.droneGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.35);
+        const old = this.oscs;
+        setTimeout(() => old.forEach(o => { try { o.stop(); } catch (_) {} }), 400);
+        this.droneGain = null; this.oscs = [];
+      },
+      typeTick() { this.tone({ type: 'square', freq: 600 + Math.random() * 130, vol: 0.009, dur: 0.024 }); },
+      diceTick() { this.tone({ type: 'triangle', freq: 280 + Math.random() * 250, vol: 0.038, dur: 0.042 }); },
+      critChime() { [523.25, 659.25, 783.99].forEach((freq, i) => this.tone({ freq, vol: 0.07, dur: 0.58, delay: i * 0.08 })); },
+      fumbleSting() { [110, 116.5, 233].forEach((freq, i) => this.tone({ type: i === 2 ? 'sawtooth' : 'square', freq, endFreq: freq * 0.6, vol: 0.06, dur: 0.76 })); },
+      heartbeat() { this.tone({ freq: 72, endFreq: 34, vol: 0.24, dur: 0.19 }); this.tone({ freq: 72, endFreq: 34, vol: 0.14, dur: 0.19, delay: 0.24 }); },
+      gunshot() { this.noise({ dur: 0.28, pow: 2.2, vol: 0.42 }); this.tone({ type: 'triangle', freq: 140, endFreq: 36, vol: 0.35, dur: 0.22 }); },
+      glassShatter() { this.noise({ dur: 0.45, pow: 1.5, vol: 0.28, filter: { type: 'highpass', freq: 2400 } }); },
+      slashRip() { this.noise({ dur: 0.55, pow: 1, vol: 0.34, filter: { type: 'bandpass', freq: 1400, endFreq: 220 } }); this.tone({ type: 'sawtooth', freq: 95, endFreq: 26, vol: 0.3, dur: 0.7 }); },
+      thunderBoom() { this.noise({ dur: 1.4, pow: 1.3, vol: 0.45, filter: { type: 'lowpass', freq: 220 } }); }
+    };
+
+    // =========================================================
+    // 2. 常數與劇本文件資料
+    // =========================================================
+    const ATTR_KEYS = ['STR', 'CON', 'DEX', 'INT', 'POW'];
+    const SKILL_KEYS = ['偵查', '聆聽', '圖書館使用', '心理學', '醫學', '博物學', '藥學', '射擊', '閃避'];
+    const INSANITY_TABLE = [
+      '昏厥或尖叫', '驚慌失措地想逃跑', '歇斯底里或情緒爆發（狂笑、哭泣）',
+      '發出無條理的呢喃與語速失控', '強烈恐懼症，身體一度僵直', '出現短暫的自傷或毀滅衝動',
+      '出現幻覺與妄想（牆面彷彿在呼吸）', '不自覺地重複某個動作', '產生詭異的食慾衝動',
+      '短暫恍惚，像是忘記了自己為何在這裡'
+    ];
+
+    const MAP_HTML = `
+      <p class="text-center text-sm sm:text-base text-[#cfc6b8] mb-3">紙條上畫著由中央連通東西南北的五個方形房間：</p>
+      <div class="map-container"><div class="map-grid">
+        <div></div><div class="map-cell">北：廚房</div><div></div>
+        <div class="map-cell">西：書庫</div><div class="map-cell center-room">中央：湯的房間</div><div class="map-cell">東：奴隸的房間</div>
+        <div></div><div class="map-cell">南：禮堂</div><div></div>
+      </div></div>`;
+
+    const WARN_TEXT = '泛黃的紙條上用工整的字跡寫著：\n\n「請在一個小時內喝下這碗有毒的湯。\n否則，永遠無法回到原來的世界。」';
+
+    const DOCS = {
+      note_both: {
+        title: '椅子上的兩張紙條',
+        html: `<div class="space-y-5">
+          <div class="pb-4 border-b border-[#3a2f29]">
+            <p class="text-xs tracking-[0.2em] text-[#b89862] mb-2">第一張紙條（正面）</p>
+            <p class="whitespace-pre-line">${WARN_TEXT}</p>
+          </div>
+          <div><p class="text-xs tracking-[0.2em] text-[#b89862] mb-2">第二張紙條（手繪地圖）</p>${MAP_HTML}</div>
+        </div>`
+      },
+      note_warn: { title: '椅子上的紙條（正面）', body: WARN_TEXT },
+      note_map: { title: '椅子上的第二張紙條（手繪地圖）', html: MAP_HTML },
+      note_back: { title: '紙條背面', body: '翻到紙條背面，角落寫著一行極小的字：\n\n「那碗湯裡裝的是人血，而且目前並沒有下毒。」' },
+      slave_note: { title: '東邊房間的紙條', body: '遺體旁散落著一張皺褶的紙條：\n\n「她沒有名字，是你忠實的僕人。\n\n只要你吩咐，就算不願意也絕對會服從。\n\n雖然不愛說話，但是個黏人的好孩子。\n\n所以請好好愛惜，照顧她。」' },
+      kitchen_note: { title: '廚房牆上的紙條', body: '貼在白色磁磚牆上的便條紙寫著：\n\n「重要的調味料 現在缺貨。」' },
+      dream_book: { title: '《關於湯之夢》', body: '書皮潮濕而帶有黏性，指尖沾上一股甜膩的氣味。泛黃的內頁寫著：\n\n「正中間——唯一的出口。\n北邊——食材與刀具。\n東邊——沉睡的奴隸。\n西邊——禁忌之知識。\n南邊——祂的禮堂。」\n\n書頁的最後只有一行觸目驚心的鮮紅字跡：\n\n「請抱著死的覺悟喝下去。」' },
+      hidden_note: { title: '石板旁的隱藏紙條', body: '折疊在石板邊緣的泛黃紙條寫著：\n\n「在正中間孱弱之太陽中，抑或是一抹漆黑的夢之知識上，調味料便隱藏在那裡。」' },
+      tablet_truth: { title: '禮堂石板的銘文', body: '古老而扭曲的文字記錄著：\n\n那尊令人窒息的巨大象頭雕像名為「夏烏戈納爾・法格恩」，而這整座密閉的五房空間，只是祂一時興起所創造出來的夢境。' }
+    };
+
+    const PRESETS = {
+      detective: { archetype: '私家偵探', attrs: { STR: 60, CON: 55, DEX: 60, INT: 65, POW: 55 }, skills: { '偵查': 65, '聆聽': 55, '圖書館使用': 40, '心理學': 55, '醫學': 25, '博物學': 25, '藥學': 20, '射擊': 50, '閃避': 45 } },
+      scholar: { archetype: '神秘學者', attrs: { STR: 40, CON: 45, DEX: 50, INT: 75, POW: 70 }, skills: { '偵查': 45, '聆聽': 40, '圖書館使用': 70, '心理學': 50, '醫學': 30, '博物學': 55, '藥學': 30, '射擊': 25, '閃避': 35 } },
+      surgeon: { archetype: '外科醫生', attrs: { STR: 50, CON: 65, DEX: 55, INT: 70, POW: 55 }, skills: { '偵查': 55, '聆聽': 40, '圖書館使用': 40, '心理學': 50, '醫學': 70, '博物學': 30, '藥學': 60, '射擊': 30, '閃避': 40 } }
+    };
+
+    const ROOM_META = {
+      center: { raw: '中央水泥房', mapped: '中央（湯的房間）' },
+      east: { raw: '東邊鐵門後的房間', mapped: '東邊（奴隸的房間）', doorRaw: '前往東邊：生鏽的破舊鐵門', doorMapped: '前往東邊：生鏽的破舊鐵門（奴隸的房間）' },
+      west: { raw: '西邊木門後的房間', mapped: '西邊（書庫）', doorRaw: '前往西邊：華麗裝飾的木門', doorMapped: '前往西邊：華麗裝飾的木門（書庫）' },
+      north: { raw: '北邊白門後的房間', mapped: '北邊（廚房）', doorRaw: '前往北邊：白色推拉門', doorMapped: '前往北邊：白色推拉門（廚房）' },
+      south: { raw: '南邊厚重鐵門前', mapped: '南邊（禮堂）', doorRaw: '前往南邊：厚重鐵門', doorMapped: '前往南邊：厚重鐵門（禮堂）' }
+    };
+
+    // =========================================================
+    // 3. 角色創建與彈窗控制
+    // =========================================================
+    let activeTab = 'preset', selectedPreset = 'detective';
+    let creatorData = { archetype: '私家偵探', attrs: { ...PRESETS.detective.attrs }, skills: { ...PRESETS.detective.skills }, pbAttrPool: 0, pbSkillPool: 0 };
+    let savedBuild = null, state = null, typeTimer = null, diceTimer = null, currentFullText = '', isTyping = false;
+
+    const closeAllModals = () => ['doc-modal', 'sheet-modal', 'log-modal'].forEach(id => $(id).classList.add('hidden'));
+    document.querySelectorAll('[data-close-modal]').forEach(el => {
+      el.addEventListener('click', e => { if (e.target === el || el.tagName === 'BUTTON') closeAllModals(); });
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAllModals(); });
+
+    function openDoc(docKey) {
+      if (isTyping) finishTyping();
+      const doc = DOCS[docKey];
+      if (!doc) return;
+      $('doc-title').textContent = doc.title;
+      const body = $('doc-body');
+      body.classList.toggle('whitespace-pre-line', !doc.html);
+      if (doc.html) body.innerHTML = doc.html; else body.textContent = doc.body;
+      $('doc-modal').classList.remove('hidden');
+    }
+
+    function renderCreator() {
+      const hp = calcHP(creatorData.attrs.CON), san = creatorData.attrs.POW, isPB = activeTab === 'pointbuy';
+      $('creator-hp').textContent = `${hp} / ${hp}`;
+      $('creator-san').textContent = `${san} / ${san}`;
+      $('pb-attr-pool').textContent = creatorData.pbAttrPool;
+      $('pb-skill-pool').textContent = creatorData.pbSkillPool;
+
+      const buildRows = (keys, map, type, suffix = '') => keys.map(k => `
+        <div class="flex items-center justify-between bg-[#18161a] border border-[#2d2624] rounded-lg px-3 py-1.5 text-xs sm:text-sm">
+          <span class="font-semibold text-[#c9bfb0]">${k}</span>
+          <div class="flex items-center gap-1.5">
+            ${isPB ? `<button type="button" data-pb="${type}:${k}:-5" class="w-6 h-6 rounded bg-[#262122] hover:bg-[#3a2f2e] text-[#e8e0d2]">-</button>` : ''}
+            <span class="w-11 text-center font-bold ${type === 'skill' ? 'text-[#b89862]' : 'text-[#e8e0d2]'}">${map[k]}${suffix}</span>
+            ${isPB ? `<button type="button" data-pb="${type}:${k}:5" class="w-6 h-6 rounded bg-[#262122] hover:bg-[#3a2f2e] text-[#e8e0d2]">+</button>` : ''}
+          </div>
+        </div>`).join('');
+
+      $('creator-attrs').innerHTML = buildRows(ATTR_KEYS, creatorData.attrs, 'attr');
+      $('creator-skills').innerHTML = buildRows(SKILL_KEYS, creatorData.skills, 'skill', '%');
+
+      if (isPB) {
+        document.querySelectorAll('[data-pb]').forEach(btn => btn.onclick = () => {
+          const [type, k, rawDelta] = btn.dataset.pb.split(':'), delta = Number(rawDelta);
+          const isAttr = type === 'attr', poolKey = isAttr ? 'pbAttrPool' : 'pbSkillPool', target = isAttr ? creatorData.attrs : creatorData.skills;
+          const min = isAttr ? 25 : 15, max = isAttr ? 85 : 80;
+          if (delta > 0 && creatorData[poolKey] >= 5 && target[k] < max) { target[k] += 5; creatorData[poolKey] -= 5; renderCreator(); }
+          if (delta < 0 && target[k] > min) { target[k] -= 5; creatorData[poolKey] += 5; renderCreator(); }
+        });
+      }
+    }
+
+    function performRandomRoll() {
+      Sound.diceTick();
+      const attrs = { STR: (d(6)+d(6)+d(6))*5, CON: (d(6)+d(6)+d(6))*5, DEX: (d(6)+d(6)+d(6))*5, INT: (d(6)+d(6)+6)*5, POW: (d(6)+d(6)+d(6))*5 };
+      const skills = { '偵查': 25, '聆聽': 20, '圖書館使用': 20, '心理學': 15, '醫學': 15, '博物學': 15, '藥學': 15, '射擊': 20, '閃避': Math.max(20, Math.floor(attrs.DEX / 2)) };
+      for (let pool = attrs.INT * 2; pool >= 5;) {
+        const pick = SKILL_KEYS[Math.floor(Math.random() * SKILL_KEYS.length)];
+        if (skills[pick] <= 75) { skills[pick] += 5; pool -= 5; } else break;
+      }
+      creatorData = { archetype: '隨機調查員', attrs, skills, pbAttrPool: 0, pbSkillPool: 0 };
+      renderCreator();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+      activeTab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${activeTab}`));
+      $('creator-warning').classList.add('hidden');
+      if (activeTab === 'preset') {
+        const p = PRESETS[selectedPreset];
+        creatorData = { archetype: p.archetype, attrs: { ...p.attrs }, skills: { ...p.skills }, pbAttrPool: 0, pbSkillPool: 0 };
+        renderCreator();
+      } else if (activeTab === 'roll') performRandomRoll();
+      else {
+        creatorData = { archetype: '自訂調查員', attrs: { STR: 50, CON: 50, DEX: 50, INT: 50, POW: 50 }, skills: { '偵查': 20, '聆聽': 20, '圖書館使用': 20, '心理學': 15, '醫學': 15, '博物學': 15, '藥學': 15, '射擊': 20, '閃避': 25 }, pbAttrPool: 25, pbSkillPool: 220 };
+        renderCreator();
+      }
+    }));
+
+    document.querySelectorAll('.preset-card').forEach(card => card.addEventListener('click', () => {
+      selectedPreset = card.dataset.preset;
+      document.querySelectorAll('.preset-card').forEach(c => {
+        c.className = c === card
+          ? 'preset-card text-left rounded-xl p-4 border-2 border-[#b89862] bg-[#241b1a] transition'
+          : 'preset-card text-left rounded-xl p-4 border border-[#3a312e] bg-[#141316] transition hover:border-[#7a1c1c]';
+      });
+      const p = PRESETS[selectedPreset];
+      creatorData = { archetype: p.archetype, attrs: { ...p.attrs }, skills: { ...p.skills }, pbAttrPool: 0, pbSkillPool: 0 };
+      renderCreator();
+    }));
+    $('reroll-stats-btn').addEventListener('click', performRandomRoll);
+
+    // =========================================================
+    // 4. 遊戲狀態、HUD 與檢定引擎
+    // =========================================================
+    const BULB_STAGES = [
+      { max: 7, label: '明亮穩定', cls: '', dot: '#e6c97a', desc: '天花板的燈泡穩定地散發著微暖的黃光。' },
+      { max: 13, label: '偶爾明滅閃爍', cls: 'bulb-flicker', dot: '#d4b262', desc: '燈泡開始偶爾明滅閃爍，電流發出細微的滋滋聲。' },
+      { max: 18, label: '亮度明顯減弱', cls: 'bulb-dim', dot: '#b08642', desc: '燈泡亮度明顯減弱，四周的陰影正在拉長。' },
+      { max: 23, label: '瀕臨熄滅', cls: 'bulb-critical', dot: '#9e5435', desc: '燈泡瀕臨熄滅，只剩下極為微弱的餘光。' },
+      { max: 99, label: '完全熄滅', cls: 'bulb-out', dot: '#591e1e', desc: '天花板的燈泡已經完全熄滅了。' }
+    ];
+
+    function getBulbInfo() {
+      if (state?.lightOut) return { label: '已碎裂熄滅', cls: 'bulb-out', dot: '#421515', desc: '天花板的燈泡已經破滅，四周陷入伸手不見五指的黑暗。' };
+      const c = state ? state.clock : 0;
+      return BULB_STAGES.find(s => c <= s.max);
+    }
+
+    const getRoomLabel = rk => ROOM_META[rk] ? (state.mapRead ? ROOM_META[rk].mapped : ROOM_META[rk].raw) : rk;
+    const getDoorLabel = rk => ROOM_META[rk] ? (state.mapRead ? ROOM_META[rk].doorMapped : ROOM_META[rk].doorRaw) : '返回中央';
+    const getDarkPenalty = () => (state.westHasCandle || (!state.lightOut && state.clock < 18)) ? 0 : -25;
+
+    function createGameState(build) {
+      const maxHp = calcHP(build.attrs.CON), maxSan = build.attrs.POW;
+      return {
+        name: build.name, archetype: build.archetype, attrs: { ...build.attrs }, skills: { ...build.skills },
+        mythos: 0, hp: maxHp, maxHp, san: maxSan, maxSan, clock: 0, maxClock: 24,
+        lightOut: false, room: 'intro', insaneTurns: 0, insaneSymptom: '', nextBonus: 0,
+        notesTaken: false, mapRead: false, noteBackRead: false, soupObserved: false,
+        knowsBloodOnly: false, knowsHumanBlood: false, soupLiquidAdded: false, soupWasted: false,
+        soupTestedWithSilver: false, girlDrankPureBlood: false,
+        bulbForcedChecked: false, bulbNoticed: false, bulbOpened: false, vialDroppedOnFloor: false, vialObtained: false,
+        vialNaturalChecked: false, vialNaturalAttempted: false, vialAnalyzeAttempted: false, vialIdentifiedPoison: false, vialUsed: false, vialSilverTested: false,
+        eastUnlocked: false, eastFigureSeen: false, eastCorpseSeen: false, eastSlaveNoteRead: false,
+        eastCautiousTalked: false, girlFollowing: false, girlDead: false, girlDeadInSouth: false, hasPistol: false, ammo: 6,
+        westHasCandle: false, westFoundBook: false, westReadBook: false, westNaturalChecked: false, westNaturalAttempted: false, westAnalyzeAttempted: false,
+        westIdentifiedPoison: false, westLiquidScraped: false, westBookTaken: false, westDoorMonster: false, girlTouchedLiquid: false, girlAteLiquid: false,
+        northCheckedPot: false, northNoteRead: false, northOpenedCabinet: false, northHasSilver: false,
+        southListened: false, southSawHunter: false, southSawStatue: false, southEntered: false, southFoundHiddenNote: false, southReadTablet: false,
+        inventory: [], destroyed: [], logs: []
+      };
+    }
+
+    const hasItem = id => state.inventory.some(i => i.id === id);
+    const isDestroyed = id => state.destroyed.some(i => i.id === id);
+    const addLog = msg => state.logs.unshift(`[掛鐘 ${state.clock}/${state.maxClock}] ${msg}`);
+    const addItem = (id, name, desc, docKey = null) => { if (!hasItem(id) && !isDestroyed(id)) { state.inventory.push({ id, name, desc, docKey }); addLog(`獲得：【${name}】`); } };
+    const destroyItem = (id, name, reason) => { if (!isDestroyed(id)) { state.inventory = state.inventory.filter(i => i.id !== id); state.destroyed.push({ id, name, reason }); addLog(`毀損：【${name}】— ${reason}`); } };
+
+    function triggerFx(elId) { const el = $(elId); el.classList.remove('active'); void el.offsetWidth; el.classList.add('active'); }
+    function triggerVisualShake(isFumble = false, isViolent = false) {
+      if (isViolent) Sound.slashRip(); else if (isFumble) Sound.fumbleSting(); else Sound.heartbeat();
+      const vig = $('vignette-overlay'), app = $('app');
+      vig.classList.remove('san-flash'); app.classList.remove('shake', 'violent-shake');
+      void vig.offsetWidth;
+      vig.classList.add('san-flash'); app.classList.add(isViolent ? 'violent-shake' : 'shake');
+    }
+
+    function changeHp(delta, reason = '') {
+      state.hp = Math.max(0, Math.min(state.maxHp, state.hp + delta));
+      if (delta < 0) { triggerVisualShake(false); addLog(`HP ${delta}（${reason}），剩餘 ${state.hp}/${state.maxHp}`); }
+      updateHUD();
+    }
+
+    function changeSan(delta, reason = '', onAfterSan = null) {
+      state.san = Math.max(0, Math.min(state.maxSan, state.san + delta));
+      if (delta < 0) {
+        triggerVisualShake(false);
+        addLog(`SAN ${delta}（${reason}），剩餘 ${state.san}/${state.maxSan}`);
+        if (state.san > 0 && state.insaneTurns === 0 && delta <= -5) {
+          rollD100('INT 靈感（是否陷入短期臨時瘋狂）', state.attrs.INT, res => {
+            if (res.isSuccess) {
+              state.insaneSymptom = INSANITY_TABLE[Math.floor(Math.random() * INSANITY_TABLE.length)];
+              state.insaneTurns = 3;
+              addLog(`陷入【短期臨時瘋狂】（3 個行動）：${state.insaneSymptom}`);
+            } else addLog('靈感失敗：大腦壓抑了恐懼，未陷入瘋狂。');
+            updateHUD(); updateWhisper(); onAfterSan?.();
+          }, 0, false);
+          return;
+        }
+      } else if (delta > 0) addLog(`SAN +${delta}（${reason}），目前 ${state.san}/${state.maxSan}`);
+      updateHUD(); updateWhisper(); onAfterSan?.();
+    }
+
+    function advanceClock(amount = 1) {
+      state.clock = Math.min(state.maxClock, state.clock + amount);
+      if (amount > 0 && state.insaneTurns > 0 && --state.insaneTurns === 0) {
+        state.insaneSymptom = '';
+        addLog('短期臨時瘋狂症狀已平復。');
+      }
+      updateHUD(); updateWhisper();
+    }
+
+    function updateHUD() {
+      if (!state) return;
+      const bulb = getBulbInfo();
+      $('hud-archetype').textContent = state.archetype;
+      $('hud-name').textContent = state.name;
+      $('hud-hp').textContent = `${state.hp}/${state.maxHp}`;
+      $('hud-hp-bar').style.width = `${(state.hp / state.maxHp) * 100}%`;
+      $('hud-san').textContent = `${state.san}/${state.maxSan}`;
+      $('hud-san-bar').style.width = `${(state.san / state.maxSan) * 100}%`;
+      $('hud-con').textContent = `${state.attrs.CON}`;
+      $('hud-con-bar').style.width = `${Math.min(100, state.attrs.CON)}%`;
+      $('hud-clock').textContent = `${state.clock} / ${state.maxClock}`;
+      $('hud-clock-bar').style.width = `${(state.clock / state.maxClock) * 100}%`;
+
+      $('hud-room-line').textContent = `目前位置：${state.room === 'intro' ? '密閉水泥房' : getRoomLabel(state.room)}`;
+      $('hud-bulb-line').textContent = `燈泡：${bulb.label}${state.westHasCandle ? '（持有蠟燭）' : ''}`;
+      $('bulb-dot').style.backgroundColor = bulb.dot;
+      $('bulb-dot').style.boxShadow = `0 0 10px ${bulb.dot}`;
+
+      const soupEl = $('hud-soup-line');
+      if (state.soupWasted) { soupEl.textContent = '木碗：空碗'; soupEl.className = 'text-[#e0ad68]'; }
+      else if (state.soupLiquidAdded) { soupEl.textContent = state.soupTestedWithSilver ? '木碗：混入黑色液體（銀匙變黑）' : '木碗：已混入黑色液體'; soupEl.className = 'text-[#89d4a2]'; }
+      else {
+        soupEl.textContent = state.knowsHumanBlood ? '木碗：未下毒的人血湯' : (state.knowsBloodOnly ? '木碗：溫熱濃稠的血液' : '木碗：紅色無氣味液體');
+        soupEl.className = 'text-[#d97e7e]';
+      }
+
+      document.body.classList.remove('bulb-flicker', 'bulb-dim', 'bulb-critical', 'bulb-out', 'insane-mode', 'has-candle');
+      if (bulb.cls) document.body.classList.add(bulb.cls);
+      if (state.westHasCandle) document.body.classList.add('has-candle');
+
+      const insaneBadge = $('hud-insane-badge');
+      insaneBadge.classList.toggle('hidden', state.insaneTurns <= 0);
+      if (state.insaneTurns > 0) { insaneBadge.textContent = `臨時瘋狂 (${state.insaneTurns})`; document.body.classList.add('insane-mode'); }
+      $('hud-bonus-badge').classList.toggle('hidden', state.nextBonus <= 0);
+      const ammoBadge = $('hud-ammo-badge');
+      ammoBadge.classList.toggle('hidden', !state.hasPistol);
+      if (state.hasPistol) ammoBadge.textContent = `.22 子彈 ${state.ammo}/6`;
+    }
+
+    function typeText(text, onDone) {
+      if (typeTimer) clearInterval(typeTimer);
+      currentFullText = text;
+      const el = $('story-text');
+      el.textContent = ''; el.classList.add('typing-cursor');
+      $('skip-hint').classList.remove('invisible');
+      isTyping = true;
+      let idx = 0;
+      typeTimer = setInterval(() => {
+        el.textContent = currentFullText.slice(0, ++idx);
+        if (idx % 3 === 0) Sound.typeTick();
+        if (idx >= currentFullText.length) { finishTyping(); onDone?.(); }
+      }, 14);
+    }
+    function finishTyping() {
+      if (typeTimer) clearInterval(typeTimer);
+      typeTimer = null;
+      $('story-text').textContent = currentFullText;
+      $('story-text').classList.remove('typing-cursor');
+      $('skip-hint').classList.add('invisible');
+      isTyping = false;
+    }
+    $('story-container').addEventListener('click', () => { if (isTyping) finishTyping(); });
+
+    function showEventBanner(msg) {
+      const el = $('event-banner');
+      el.textContent = msg || '';
+      el.classList.toggle('hidden', !msg);
+    }
+
+    function updateWhisper(isInPlaceAction = false) {
+      if (!state) return;
+      const el = $('whisper-text');
+      const candleNote = state.westHasCandle ? '（你手中的蠟燭微弱地照亮著四周。）' : '';
+      if (state.insaneTurns > 0) {
+        el.textContent = `【短期臨時瘋狂（剩餘 ${state.insaneTurns} 行動）】症狀：${state.insaneSymptom} ${candleNote}`;
+        el.classList.remove('hidden');
+      } else if (isInPlaceAction && (state.lightOut || state.clock >= 14)) {
+        el.textContent = `「${getBulbInfo().desc}」 ${candleNote}`;
+        el.classList.remove('hidden');
+      } else el.classList.add('hidden');
+    }
+
+    // 統一處理行動後的敘事、橫幅、低語與致命檢核
+    function finishAction(roomKey, text, banner) {
+      if (text !== undefined) typeText(text);
+      if (banner !== undefined) showEventBanner(banner);
+      updateWhisper(true);
+      if (!checkFatalEndings()) renderOptions(getScene(roomKey).options);
+    }
+
+    function checkFatalEndings() {
+      if (state.hp <= 0) { triggerEnding('bad_hp'); return true; }
+      if (state.san <= 0) { triggerEnding('bad_san'); return true; }
+      if (state.clock >= state.maxClock) {
+        if (state.room === 'center' && state.soupLiquidAdded && !state.soupWasted) return false;
+        rollD100('SAN Check（夏烏戈納爾・法格恩甦醒 1d4/2d6+1）', state.san, res => {
+          changeSan(res.isSuccess ? -d(4) : -(d(6) + d(6) + 1), '古神甦醒', () => triggerEnding('bad_time'));
+        }, 0);
+        return true;
+      }
+      return false;
+    }
+
+    function rollD100(label, baseTarget, callback, costTick = 1, allowCritBonus = true) {
+      if (diceTimer) { clearInterval(diceTimer); diceTimer = null; }
+      const confirmBtn = $('dice-confirm-btn');
+      confirmBtn.onclick = null;
+      const bonus = allowCritBonus ? (state.nextBonus || 0) : 0;
+      if (allowCritBonus) state.nextBonus = 0;
+      const targetVal = Math.min(95, Math.max(5, baseTarget + bonus));
+      updateHUD();
+
+      $('dice-skill-name').textContent = label + (bonus > 0 ? '（含靈感 +15%）' : '');
+      $('dice-target-info').textContent = `目標值：${targetVal}%（1d100｜01 大成功｜96-100 大失敗）`;
+      const resLabel = $('dice-result-label');
+      resLabel.textContent = '擲骰中……';
+      resLabel.className = 'text-lg font-bold tracking-widest min-h-[28px] text-[#e8e0d2] mb-1';
+      $('dice-result-desc').textContent = '';
+      confirmBtn.classList.add('hidden');
+      $('dice-modal').classList.remove('hidden');
+
+      let ticks = 0;
+      const finalRoll = d(100);
+      diceTimer = setInterval(() => {
+        $('dice-roll-value').textContent = String(d(100)).padStart(2, '0');
+        Sound.diceTick();
+        if (++ticks >= 12) {
+          clearInterval(diceTimer); diceTimer = null;
+          $('dice-roll-value').textContent = String(finalRoll).padStart(2, '0');
+          const isCrit = finalRoll === 1, isFumble = finalRoll >= 96;
+          let tier = 'failure', resText = '失敗', color = 'text-[#d96c6c]', desc = '未能達成目標。';
+          if (isFumble) { tier = 'fumble'; resText = '大失敗（FUMBLE）'; color = 'text-[#ff3b3b]'; desc = '嚴重意外！掛鐘 +2 刻，並承受額外後果。'; triggerVisualShake(true); advanceClock(2); }
+          else if (isCrit) { tier = 'critical'; resText = '大成功（CRITICAL）'; color = 'text-[#f2d06b]'; state.nextBonus = 15; changeSan(2, '大成功重拾冷靜'); desc = '不消耗掛鐘刻度！恢復 SAN +2，且下次檢定 +15%！'; Sound.critChime(); }
+          else if (finalRoll <= Math.floor(targetVal / 2)) { tier = 'hard'; resText = '困難成功'; color = 'text-[#89c4e1]'; desc = '出色的表現。'; if (costTick > 0) advanceClock(costTick); }
+          else if (finalRoll <= targetVal) { tier = 'success'; resText = '成功'; color = 'text-[#e8e0d2]'; desc = '你通過了檢定。'; if (costTick > 0) advanceClock(costTick); }
+          else if (costTick > 0) advanceClock(costTick);
+
+          resLabel.textContent = resText;
+          resLabel.className = `text-lg font-bold tracking-widest min-h-[28px] mb-1 ${color}`;
+          $('dice-result-desc').textContent = desc;
+          confirmBtn.classList.remove('hidden');
+          addLog(`檢定【${label}】(${targetVal}%) → ${finalRoll}：${resText}`);
+          confirmBtn.onclick = () => {
+            confirmBtn.onclick = null;
+            $('dice-modal').classList.add('hidden');
+            callback({ roll: finalRoll, tier, isSuccess: tier !== 'failure' && tier !== 'fumble', isCrit, isFumble });
+          };
+        }
+      }, 44);
+    }
+
+    function handleGunFumble(roomKey) {
+      const r = d(3);
+      if (roomKey === 'center' && r === 1 && !state.lightOut) {
+        state.lightOut = true; state.bulbOpened = true; state.vialDroppedOnFloor = true;
+        Sound.glassShatter(); updateHUD();
+        return '流彈失控向上竄去，「啪！」一聲直接射爆了中央的燈泡！碎玻璃落下，四周瞬間陷入黑暗——而且一個透明的小瓶子隨著玻璃碎片掉了出來！';
+      }
+      if (roomKey === 'south' && r === 1) {
+        changeSan(-2, '槍聲驚動禮堂裡的恐懼獵人');
+        return '手槍走火打中鐵門，劇烈的聲響驚動了門後的恐懼獵人，門板發出震耳欲聾的撞擊聲（SAN -2）！';
+      }
+      if (r === 2) {
+        const dmg = d(3); changeHp(-dmg, '開槍走火');
+        return `你在慌亂中扣下扳機，子彈跳彈擦傷了自己（HP -${dmg}）！`;
+      }
+      return '手槍突然卡彈，發出清脆卻令人絕望的空響！';
+    }
+
+    function renderOptions(options) {
+      const area = $('options-area');
+      area.innerHTML = '';
+      options.forEach(opt => {
+        const isMove = opt.tag === '移動', btn = document.createElement('button');
+        btn.type = 'button';
+        if (opt.id) btn.dataset.actionId = opt.id;
+        btn.className = `option-btn ${isMove ? 'move-btn' : ''} rounded-xl px-4 py-3 text-left text-sm sm:text-base flex items-center justify-between gap-2`;
+        btn.disabled = !!opt.disabled;
+        btn.innerHTML = `<span>${opt.label}</span>${opt.tag ? `<span class="text-xs px-2.5 py-0.5 rounded ${isMove ? 'bg-[#181720] border border-[#474459] text-[#b4aecf]' : 'bg-[#110f12] border border-[#4a3932] text-[#d4b47c]'} shrink-0">${opt.tag}</span>` : ''}`;
+        btn.addEventListener('click', e => { e.stopPropagation(); if (isTyping) finishTyping(); opt.action(); });
+        area.appendChild(btn);
+      });
+    }
+
+    function handleTimeoutPoisonDrink(isShared) {
+      const raceTarget = Math.max(state.attrs.CON, state.skills['閃避']);
+      const label = isShared ? 'CON／閃避（逾時毒發競速：與少女搶在邪神降臨前斷氣）' : 'CON／閃避（逾時毒發競速：搶在邪神殺死你前毒發脫離）';
+      rollD100(label, raceTarget, res => {
+        triggerEnding(res.isSuccess ? (isShared ? 'timeout_poison_escape_insane_shared' : 'timeout_poison_escape_insane') : (isShared ? 'timeout_poison_killed_shared' : 'timeout_poison_killed'));
+      }, 0, false);
+    }
+
+    function enterRoom(roomKey) {
+      state.room = roomKey; updateHUD();
+      if (roomKey !== 'intro' && checkFatalEndings()) return;
+
+      if (roomKey === 'center' && state.clock >= 18 && !state.bulbForcedChecked && !state.bulbNoticed && !state.bulbOpened && !state.westFoundBook && !state.lightOut && !state.soupLiquidAdded) {
+        state.bulbForcedChecked = true;
+        $('scene-title').textContent = getRoomLabel('center');
+        updateWhisper(false);
+        typeText('頭頂的舊燈泡已經劇烈明滅得令人煩躁——一陣強烈的電流聲讓你不自覺地抬起頭，死死盯住那顆搖搖欲墜的燈泡。');
+        showEventBanner('掛鐘已達 18/24，觸發強制【偵查】！');
+        rollD100('偵查（燈泡的異常反光）', state.skills['偵查'], res => {
+          if (res.isSuccess) { state.bulbNoticed = true; finishAction('center', '藉著明滅的微光，你忽然注意到——燈泡玻璃內部似乎晃動著不自然的暗影與液體反光！\n原來答案一直就掛在你頭頂上。', '發現燈泡內部藏有異物！'); }
+          else finishAction('center', '燈泡閃得太刺眼了，你的視線有些模糊，沒能看出什麼異樣。', '強制偵查失敗。');
+        }, 0, true);
+        return;
+      }
+
+      $('scene-title').textContent = roomKey === 'intro' ? '密閉水泥房' : getRoomLabel(roomKey);
+      showEventBanner(''); updateWhisper(false);
+      const scene = getScene(roomKey);
+      typeText(scene.text);
+      renderOptions(scene.options);
+    }
+
+    // =========================================================
+    // 5. 五大房間劇本
+    // =========================================================
+    function getScene(roomKey) {
+      const bulb = getBulbInfo(), darkMod = getDarkPenalty();
+
+      if (roomKey === 'intro') {
+        return {
+          text: '你在冰冷潮濕的水泥地板上驚醒，頭疼欲裂。\n你發現自己身上穿著一件破舊的白色長袍，所有隨身物品與手機全都不翼而飛。\n頭頂上懸掛著一顆泛黃的舊燈泡，照亮這間四面封閉的詭異房間。',
+          options: [{
+            id: 'intro_wake', label: '深吸一口氣，冷靜環顧四周', tag: 'SAN 0/1',
+            action: () => rollD100('SAN Check（密閉房驚醒 0/1）', state.san, res => { if (!res.isSuccess) changeSan(-1, '醒來於陌生的密閉水泥房'); enterRoom('center'); }, 0, false)
+          }]
+        };
+      }
+
+      if (roomKey === 'center') {
+        const isTimeout = state.clock >= state.maxClock;
+        const soupDesc = state.soupWasted ? '中央木桌上的木碗已經空了，只剩下碗壁殘留的暗紅痕跡。'
+          : (state.soupLiquidAdded ? '木碗裡原本紅色的液體已經混入了那股帶有甜香的黑色液體。' : '中央木桌上的木碗裡裝著紅色、幾乎沒有氣味的溫熱液體。');
+        const text = `${bulb.desc}\n${soupDesc}${state.westLiquidScraped && !state.soupLiquidAdded ? '\n你正小心地護著那支沾有黑色液體的銀湯匙。' : ''}${state.vialDroppedOnFloor && !state.vialObtained ? '\n地板的碎玻璃旁，滾落著一個先前從燈泡掉下來的透明小瓶子。' : ''}${isTimeout ? '\n【時限已過！】南邊鐵門傳來震耳欲聾的崩裂聲，令人窒息的巨大黑影正在迫近中央——就算現在喝下毒湯，毒效蔓延全身也需要約一分鐘……' : ''}\n${state.notesTaken ? '木椅上已經空了。' : '木椅上放著兩張疊在一起的紙條。'}四周各有一扇外觀迥異的門。`;
+
+        const opts = [];
+        if (!state.notesTaken) {
+          opts.push({
+            id: 'center_read_warn', label: '查看椅子上的兩張紙條', tag: '行動',
+            action: () => {
+              state.notesTaken = state.mapRead = true;
+              addItem('note_warn', '正面警告紙條', '點擊可重新閱讀警告內容。', 'note_warn');
+              addItem('note_map', '手繪地圖紙條', '點擊可重新查看房間配置。', 'note_map');
+              updateHUD(); $('scene-title').textContent = getRoomLabel('center');
+              showEventBanner('獲得兩張紙條！之後可於右上角「檔案」重新閱讀。');
+              openDoc('note_both');
+              renderOptions(getScene('center').options);
+            }
+          });
+        } else if (!state.noteBackRead) {
+          opts.push({
+            id: 'center_check_back', label: '翻看紙條背面', tag: '偵查',
+            action: () => rollD100(`偵查（翻看紙條背面${darkMod ? ` ${darkMod}%` : ''}）`, Math.max(5, state.skills['偵查'] + darkMod), res => {
+              if (res.isFumble) { destroyItem('note_warn', '正面警告紙條', '你不小心撕破了邊角並沾滿紅液。'); changeSan(-2, '紙條割傷手指沾染紅液'); finishAction('center', '慌亂中你撕破了警告紙條的一角。', '大失敗！掛鐘 +2、SAN -2。'); }
+              else if (res.isSuccess) {
+                state.noteBackRead = state.knowsHumanBlood = true;
+                addItem('note_back', '紙條背面（人血湯真相）', '點擊可重新閱讀。', 'note_back');
+                rollD100('SAN Check（察覺人血湯 0/1d4）', state.san, sr => {
+                  const show = () => { openDoc('note_back'); finishAction('center', undefined, '發現真相：木碗裡是未下毒的人血湯。'); };
+                  if (!sr.isSuccess) changeSan(-d(4), '得知木碗裡裝的是人血', show); else show();
+                }, 0, false);
+              } else finishAction('center', '你在背面看了半天，光線昏暗下沒有特別注意到什麼。', '檢定失敗。');
+            })
+          });
+        }
+
+        if (state.vialDroppedOnFloor && !state.vialObtained) {
+          opts.push({
+            id: 'center_pickup_vial', label: '撿起地板上的透明小瓶子', tag: '行動',
+            action: () => {
+              state.vialObtained = true;
+              addItem('bulb_vial', '燈泡裡的小瓶子', '從燈泡碎片裡撿到的透明小瓶，裝著散發甜甜香氣的黑色液體。');
+              finishAction('center', '你在碎玻璃間小心撿起了那個透明小瓶子，裡面的黑色液體散發著甜甜的香氣。', '獲得【燈泡裡的小瓶子】。');
+            }
+          });
+        } else if (state.southFoundHiddenNote && !state.bulbNoticed && !state.bulbOpened && !state.lightOut) {
+          opts.push({
+            id: 'center_look_bulb', label: '抬頭觀察燈泡', tag: '偵查',
+            action: () => rollD100(`偵查（觀察天花板燈泡${darkMod ? ` ${darkMod}%` : ''}）`, Math.max(5, state.skills['偵查'] + darkMod), res => {
+              if (res.isSuccess) { state.bulbNoticed = true; finishAction('center', '你想起禮堂紙條上寫著「正中間孱弱之太陽」——仔細一瞧，泛黃的燈泡玻璃內部似乎晃動著不自然的暗影與液體反光！', '發現燈泡內部藏有異物！'); }
+              else finishAction('center', '光線不太穩定，暫時看不出裡面的細節。', '檢定失敗。');
+            })
+          });
+        }
+
+        if (state.bulbNoticed && !state.bulbOpened && !state.lightOut) {
+          opts.push({
+            id: 'center_break_bulb', label: '踩上木桌拆下／打破燈泡', tag: '行動',
+            action: () => {
+              state.bulbOpened = state.lightOut = state.vialObtained = true;
+              advanceClock(1); Sound.glassShatter();
+              addItem('bulb_vial', '燈泡裡的小瓶子', '從燈泡內部取出的透明小瓶，裝著散發甜甜香氣的黑色液體。');
+              const hurt = d(100) <= 35, dmg = hurt ? d(2) : 0;
+              if (hurt) changeHp(-dmg, '碎玻璃割傷手指');
+              updateHUD();
+              finishAction('center', `${hurt ? `你弄破燈泡，碎玻璃劃傷手指（HP -${dmg}），房間陷入黑暗。` : '燈泡碎裂熄滅，四周陷入黑暗。'}\n你在碎玻璃中摸出了一個透明小瓶子，裝著散發甜甜香氣的黑色液體。`, '燈泡已破滅！獲得【燈泡裡的小瓶子】。');
+            }
+          });
+        }
+
+        if (state.vialObtained && !state.vialUsed) {
+          if (!state.vialNaturalAttempted) {
+            opts.push({
+              id: 'center_smell_vial', label: '聞一聞小瓶子裡的黑色液體', tag: `博物學 ${state.skills['博物學']}%`,
+              action: () => rollD100('博物學（小瓶子液體）', state.skills['博物學'], res => {
+                state.vialNaturalAttempted = true;
+                if (res.isSuccess) { state.vialNaturalChecked = true; finishAction('center', '瓶中黑色液體散發著異常甜膩的氣味，宛如某種未知植物的花蜜。', '察覺這像是花蜜般的甜香，可以進一步分析成分。'); }
+                else finishAction('center', '除了甜甜的氣味之外，你無法辨認這液體是什麼。', '檢定失敗，無法進一步分析成分。');
+              })
+            });
+          } else if (state.vialNaturalChecked && !state.vialAnalyzeAttempted && !state.vialIdentifiedPoison) {
+            opts.push({
+              id: 'center_analyze_vial', label: '進一步研究小瓶子的液體成分', tag: '醫學/藥學',
+              action: () => rollD100('醫學/2 或 藥學（成分分析）', Math.max(Math.floor(state.skills['醫學'] / 2), state.skills['藥學']), res => {
+                state.vialAnalyzeAttempted = true;
+                if (res.isSuccess) { state.vialIdentifiedPoison = true; addItem('black_lotus_info', '黑蓮毒', '黑色液體是以「黑蓮」精煉而成的劇毒。'); finishAction('center', '你推斷出真相——這小瓶子裡裝的正是以「黑蓮」提煉出的致命劇毒！', '確認小瓶子裡是「黑蓮毒」。'); }
+                else finishAction('center', '在沒有儀器的情況下，你無法確定它的真實成分。', '檢定失敗，無法再次嘗試分析。');
+              })
+            });
+          }
+          if (state.northHasSilver && !state.vialSilverTested) {
+            opts.push({
+              id: 'center_test_vial_silver', label: '用銀湯匙沾取小瓶子裡的液體', tag: '行動',
+              action: () => { advanceClock(1); state.vialSilverTested = state.vialIdentifiedPoison = true; addItem('silver_proof', '銀匙試毒結果', '銀湯匙碰到黑色液體後立刻變黑。'); finishAction('center', '銀白的湯匙一碰到瓶中的黑色液體，匙面瞬間劇烈氧化發黑！這是極強烈的劇毒。', '銀湯匙變黑！確認這是劇毒。'); }
+            });
+          }
+        }
+
+        if (!state.soupWasted && !state.soupObserved) {
+          opts.push({
+            id: 'center_observe_soup', label: '觀察這碗湯', tag: '偵查/醫學',
+            action: () => rollD100(`偵查／醫學（觀察紅湯${darkMod ? ` ${darkMod}%` : ''}）`, Math.max(5, Math.max(state.skills['偵查'], state.skills['醫學']) + darkMod), res => {
+              state.soupObserved = true;
+              if (res.isSuccess) { state.knowsBloodOnly = true; updateHUD(); finishAction('center', '你湊近細看，這碗紅色液體幾乎沒有香味，表面凝著極薄的暗紅膜層，質感異常溫熱濃稠——極像是「血液」。', '觀察結果：這碗液體極可能是血液。'); }
+              else finishAction('center', '在昏暗的光線下，這就是一碗泛著暗紅光澤、幾乎沒有氣味的溫熱液體。', '檢定失敗。');
+            })
+          });
+        }
+
+        if ((state.westLiquidScraped || (state.vialObtained && !state.vialUsed)) && !state.soupLiquidAdded && !state.soupWasted) {
+          const useVial = state.vialObtained && !state.vialUsed;
+          opts.push({
+            id: 'center_add_poison', label: useVial ? '將小瓶子裡的黑色液體倒入木碗中' : '將湯匙上的黑色液體混入木碗中', tag: '行動',
+            action: () => {
+              advanceClock(1); state.soupLiquidAdded = true;
+              if (useVial) state.vialUsed = true;
+              updateHUD();
+              finishAction('center', '你將那層散發甜香的黑色液體混進了紅色湯中，湯色變得更加深沉混濁。', useVial ? '小瓶子裡的黑色液體已全數倒入木碗中。' : '黑色液體已混入木碗的湯中。');
+            }
+          });
+        }
+
+        if (state.northHasSilver && state.soupLiquidAdded && !state.soupTestedWithSilver && !state.soupWasted) {
+          opts.push({
+            id: 'center_test_soup_silver', label: '用銀湯匙沾一下碗裡的湯', tag: '行動',
+            action: () => { advanceClock(1); state.soupTestedWithSilver = true; updateHUD(); finishAction('center', '銀湯匙一接觸到湯面，銀白的匙尖立刻迅速氧化變黑！這碗湯裡確實含有劇毒。', '銀湯匙變黑了！已確認這碗湯確實「有毒」。'); }
+          });
+        }
+
+        if (!state.soupWasted) {
+          opts.push({
+            id: 'center_empty_soup', label: '倒掉碗裡的湯', tag: '行動',
+            action: () => {
+              state.soupWasted = true; state.soupLiquidAdded = state.soupTestedWithSilver = false;
+              updateHUD();
+              finishAction('center', '你端起木碗，將裡面的液體盡數倒在冰冷的水泥地縫裡。現在木碗已經完全空了，需要時可以再去廚房的大鐵鍋重新盛湯。', '木碗已清空。');
+            }
+          });
+
+          if (!state.soupLiquidAdded && state.girlFollowing && !state.girlDead && !state.girlDrankPureBlood) {
+            opts.push({
+              id: 'center_girl_drink_blood', label: '命令少女喝下這碗紅色湯', tag: '對話',
+              action: () => {
+                state.girlDrankPureBlood = state.soupWasted = true; advanceClock(1);
+                rollD100('SAN Check（命令少女喝下紅湯 0/1d3）', state.san, res => {
+                  const done = () => finishAction('center', '少女沉默了一瞬，抓緊你的衣角卻沒有反抗，顫抖著端起木碗喝光了紅色的液體。她臉色慘白地乾嘔了兩聲，但房間沒有任何變化——木碗已經空了。', '少女喝光了未下毒的紅湯，木碗空了。');
+                  if (!res.isSuccess) changeSan(-d(3), '命令少女喝下詭異的紅湯', done); else done();
+                }, 0, false);
+              }
+            });
+          }
+
+          if (!state.soupLiquidAdded) {
+            opts.push({
+              id: 'center_drink_blood', label: '喝下木碗裡的湯', tag: '行動',
+              action: () => {
+                state.soupWasted = true; advanceClock(1);
+                if (state.knowsHumanBlood) {
+                  rollD100('SAN Check（知道是人血還喝 1/1d6）', state.san, res => {
+                    changeSan(res.isSuccess ? -1 : -d(6), '明知是人血仍喝下湯', () => finishAction('center', '你知道這是人血，還是硬著頭皮喝了下去……腥味在口中炸開，但周圍的房間毫無變化，木碗空了。', '湯被喝空了！你還留在這個房間裡。'));
+                  }, 0, false);
+                } else {
+                  rollD100('INT 靈感（察覺口感與氣味）', state.attrs.INT, ir => {
+                    rollD100(`SAN Check（喝下紅湯 ${ir.isSuccess ? '1d3/1d8' : '1/1d3'}）`, state.san, sr => {
+                      if (ir.isSuccess) {
+                        state.knowsBloodOnly = true;
+                        changeSan(sr.isSuccess ? -d(3) : -d(8), '喝下後驚覺是溫熱濃稠的血液', () => finishAction('center', '溫熱的液體滑過喉嚨——濃烈的鐵鏽味瞬間讓你驚覺這是「溫熱濃稠的血液」！但什麼也沒有發生，木碗空了。', '湯被喝空了！你察覺那其實是血液。'));
+                      } else {
+                        changeSan(sr.isSuccess ? -1 : -d(3), '喝下濃稠噁心的紅色液體', () => finishAction('center', '你喝光了那碗紅色液體，但周圍沒有任何變化，木碗空了。', '湯被喝空了！'));
+                      }
+                    }, 0, false);
+                  }, 0, false);
+                }
+              }
+            });
+          } else {
+            const drinkPoison = (isShared) => () => {
+              if (state.clock >= state.maxClock) return handleTimeoutPoisonDrink(isShared);
+              const label = isShared ? 'CON 體質對抗（分攤毒性：POT 減輕）' : 'CON 體質對抗（POT25 黑蓮毒）';
+              const target = Math.max(5, Math.min(95, state.attrs.CON - (isShared ? 10 : 25)));
+              rollD100(label, target, res => {
+                if (res.isSuccess) {
+                  state.hp = Math.max(1, Math.floor(state.hp * (isShared ? 0.7 : 0.5)));
+                  state.attrs.CON = Math.max(5, Math.floor(state.attrs.CON * (isShared ? 0.75 : 0.5)));
+                  rollD100('SAN Check（毒藥幻覺 0/1）', state.san, sr => {
+                    if (!sr.isSuccess) changeSan(-1, '毒藥引發的幻覺');
+                    triggerEnding(isShared ? 'true_end' : 'normal_end');
+                  }, 0, false);
+                } else triggerEnding(isShared ? 'bad_poison_shared_wake' : 'bad_poison_wake');
+              }, 0, false);
+            };
+            opts.push({ id: 'center_drink_poison_solo', label: isTimeout ? '逾時硬喝毒湯（搶命競速）' : '獨自喝下毒湯', tag: isTimeout ? 'CON/閃避' : '行動', action: drinkPoison(false) });
+            if (state.girlFollowing && !state.girlDead) {
+              opts.push({ id: 'center_drink_poison_shared', label: isTimeout ? '逾時與少女分喝毒湯（搶命競速）' : '分給少女一起喝下毒湯', tag: isTimeout ? 'CON/閃避' : '對話', action: drinkPoison(true) });
+            }
+          }
+        }
+
+        if (state.hasPistol && state.ammo > 0 && !state.lightOut) {
+          opts.push({
+            id: 'center_shoot_pistol', label: `對空試射 .22 手槍（${state.ammo}/6）`, tag: `射擊 ${state.skills['射擊']}%`,
+            action: () => {
+              state.ammo -= 1; Sound.gunshot(); updateHUD();
+              rollD100('射擊（中央房間試射）', state.skills['射擊'], res => {
+                if (res.isFumble) finishAction('center', handleGunFumble('center'), '大失敗！掛鐘 +2。');
+                else finishAction('center', '槍聲在密閉水泥房內震耳欲聾地迴盪，子彈在牆面留下一小個彈孔。', '開槍試射。');
+              });
+            }
+          });
+        }
+
+        ['east', 'west', 'north', 'south'].forEach(dir => opts.push({ id: `move_${dir}`, label: getDoorLabel(dir), tag: '移動', action: () => enterRoom(dir) }));
+        return { text, options: opts };
+      }
+
+      if (roomKey === 'east') {
+        if (!state.eastUnlocked) {
+          return {
+            text: '一扇生鏽的破舊鐵門擋在眼前，門後一片漆黑。',
+            options: [
+              {
+                id: 'east_open_door', label: '用力推開／撞開生鏽鐵門', tag: `STR ${state.attrs.STR}%`,
+                action: () => rollD100('STR 力量對抗', state.attrs.STR, res => {
+                  if (res.isFumble || res.isSuccess) {
+                    if (res.isFumble) changeHp(-d(2), '被生鏽鐵門劃傷');
+                    state.eastUnlocked = true;
+                    if (state.westHasCandle) state.eastFigureSeen = true;
+                    enterRoom('east');
+                  } else finishAction('east', '鐵門鏽得很死，沒有推動。', '檢定失敗。');
+                })
+              },
+              { id: 'east_back_locked', label: '返回中央', tag: '移動', action: () => enterRoom('center') }
+            ]
+          };
+        }
+
+        if (state.westHasCandle) state.eastFigureSeen = true;
+        const candlePrefix = state.westHasCandle ? '手裡的蠟燭照亮了這間沒有窗戶的房間。\n' : '';
+        const lightLine = state.westHasCandle ? '手裡的蠟燭立刻照亮了這間沒有窗戶的狹窄房間。' : '房間裡完全沒有任何光源，連中央的燈光也照不進來，伸手不見五指。';
+        let bodyLine = '';
+        if (state.girlDead) bodyLine = '\n原本在這裡的那個人已經不在了。';
+        else if (state.girlFollowing) bodyLine = `\n白化症少女緊緊跟在你身後，輕微地發抖著。${state.hasPistol ? '（她手裡已經沒有那把 .22 手槍了。）' : ''}`;
+        else if (state.eastFigureSeen) {
+          bodyLine = state.eastSlaveNoteRead
+            ? `\n角落裡縮著一名白化症少女${state.hasPistol ? '，空著雙手微微發抖。' : '，手裡緊握著一把舊式 .22 小手槍。'}`
+            : `\n燭光照出角落裡縮著一個臉色異常蒼白${state.hasPistol ? '的陌生人影。' : '、手裡緊握著 .22 小手槍的陌生人影。'}對方沉默不語，令人不敢輕舉妄動。`;
+        }
+
+        const opts = [{
+          id: 'east_search', label: '在黑暗中摸索檢查房間', tag: '偵查',
+          action: () => {
+            const mod = state.westHasCandle ? 0 : -20;
+            rollD100(`偵查（黑暗負修正 ${mod}%）`, Math.max(5, state.skills['偵查'] + mod), res => {
+              if (res.isFumble) { changeHp(-1, '被雜物割傷'); changeSan(-2, '摸到冰冷黏膩的東西'); finishAction('east', `${candlePrefix}你在慌亂中撞上硬物（HP -1），指尖彷彿掃過了冰冷的皮膚（SAN -2）。`, '大失敗！HP -1、SAN -2、掛鐘 +2。'); }
+              else if (res.isSuccess) {
+                state.eastFigureSeen = state.eastSlaveNoteRead = true;
+                addItem('slave_note', '東邊房間的紙條', '點擊可重新閱讀。', 'slave_note');
+                if (!state.eastCorpseSeen) {
+                  state.eastCorpseSeen = true;
+                  rollD100('SAN Check（無頭乾屍 1/1d4+1）', state.san, sr => {
+                    changeSan(sr.isSuccess ? -1 : -(d(4) + 1), '看見無頭乾屍遺體', () => {
+                      openDoc('slave_note');
+                      finishAction('east', `${candlePrefix}你在牆邊發現一具乾枯如木炭的「無頭遺體」，身旁放著一張紙條；同時也注意到了縮在角落${state.hasPistol ? '的蒼白少女。' : '拿著槍的蒼白少女。'}`, '獲得【東邊房間的紙條】。');
+                    });
+                  }, 0, false);
+                } else { openDoc('slave_note'); finishAction('east', `${candlePrefix}那具無頭乾屍靜靜躺在牆邊。`); }
+              } else finishAction('east', `${candlePrefix}你仔細搜尋了一圈，暫時沒有找到額外線索。`, '檢定失敗。');
+            });
+          }
+        }];
+
+        if (state.eastFigureSeen && !state.eastSlaveNoteRead && !state.girlDead && !state.girlFollowing) {
+          opts.push({
+            id: 'east_observe_stranger', label: state.hasPistol ? '謹慎觀察角落裡的陌生人' : '謹慎觀察角落裡拿槍的陌生人', tag: '心理學',
+            action: () => rollD100('心理學（觀察角落的陌生人）', state.skills['心理學'], res => {
+              if (res.isSuccess) finishAction('east', `${candlePrefix}你維持安全距離觀察——對方眼神空洞而充滿恐懼，似乎沒有主動攻擊你的意思。`, '判斷對方暫無敵意，只是極度戒備。');
+              else finishAction('east', `${candlePrefix}對方低著頭縮在陰影裡，看不出她的意圖，你不敢貿然靠近。`, '檢定失敗。');
+            })
+          });
+          if (!state.eastCautiousTalked) {
+            opts.push({
+              id: 'east_cautious_talk', label: '保持距離試探性搭話', tag: '對話',
+              action: () => { advanceClock(1); state.eastCautiousTalked = true; finishAction('east', `${candlePrefix}你輕聲問對方是誰、怎麼會在這裡。對方只是緊緊抱著雙膝往牆角縮了縮，沒有開口回答你，只是顫抖著把頭埋得更低。`, '對方保持沉默，看來單純搭話無法獲得回應。'); }
+            });
+          }
+        }
+
+        if (state.eastSlaveNoteRead && !state.girlDead && !state.girlFollowing) {
+          opts.push({
+            id: 'east_recruit_girl', label: '向白化症少女示好，讓她跟隨你', tag: '對話',
+            action: () => { state.girlFollowing = true; addItem('girl_ally', '白化症少女同行', '讀過紙條後她安靜地跟在你身後，只會點頭與搖頭。'); finishAction('east', `${candlePrefix}讀過那張紙條後你放緩語氣，要她跟著你。她安靜地點了點頭，${state.hasPistol ? '默默站到你身後。' : '緊握著 .22 手槍默默站到你身後。'}`, '白化症少女已加入同行。'); }
+          });
+        }
+
+        if (state.girlFollowing && !state.girlDead) {
+          opts.push({ id: 'east_girl_scout', label: '讓少女先確認這間房間', tag: '對話', action: () => { advanceClock(1); finishAction('east', '少女安靜地點點頭，繞了一圈後回到你身邊輕輕搖了搖頭。', '少女確認過這裡暫無威脅。'); } });
+          if (!state.hasPistol) {
+            opts.push({ id: 'east_take_pistol', label: '要求少女交出她手上的 .22 手槍', tag: '對話', action: () => { state.hasPistol = true; addItem('pistol', '.22 口徑自動手槍', '彈匣內剩餘 6 發子彈。'); updateHUD(); finishAction('east', '少女沒有猶豫，安靜地將冰冷的 .22 小手槍遞進了你的手裡。', '獲得【.22 口徑自動手槍】（6/6 發）。'); } });
+          }
+        }
+
+        opts.push({ id: 'east_back', label: '返回中央', tag: '移動', action: () => enterRoom('center') });
+        return { text: lightLine + bodyLine, options: opts };
+      }
+
+      if (roomKey === 'west') {
+        const text = state.westDoorMonster
+          ? `華麗木門已融化成一灘蠕動的「黑色液狀生物」，死死堵住了出口！${state.girlFollowing && !state.girlDead ? '\n少女嚇得臉色慘白，死死抓著你的長袍袖子往後退了一步。' : ''}`
+          : `四周堆滿了數百本發霉的古籍，${state.westHasCandle ? '中央木桌上留著乾涸的燭淚（蠟燭已在你手中）。' : '中央木桌上點著一根微弱的蠟燭。'}${state.westFoundBook ? (state.westLiquidScraped ? '你已經在書架上找到了《關於湯之夢》，書皮上的黑色液體已被你刮去了一部分。' : '你已經在書架上找到了《關於湯之夢》。') : ''}`;
+        const opts = [];
+
+        if (state.girlFollowing && !state.girlDead && !state.westDoorMonster) {
+          opts.push({ id: 'west_girl_scout', label: '讓少女先確認這間房間', tag: '對話', action: () => { advanceClock(1); finishAction('west', '少女走進書庫繞了一圈，輕輕點頭表示暫無異狀。', '少女確認過書庫暫時平靜。'); } });
+        }
+        if (!state.westHasCandle) {
+          opts.push({ id: 'west_take_candle', label: '拿取桌上的蠟燭', tag: '行動', action: () => { state.westHasCandle = true; addItem('candle', '燃燒的蠟燭', '微弱的火苗能照亮黑暗的房間。'); updateHUD(); finishAction('west', '你拿起了桌上的蠟燭，溫暖的小火苗驅散了眼前的黑暗。', '獲得【燃燒的蠟燭】。'); } });
+        }
+
+        if (!state.westFoundBook) {
+          opts.push({
+            id: 'west_search_books', label: '翻閱書架上的書籍', tag: `圖書館 ${state.skills['圖書館使用']}%`,
+            action: () => rollD100(`圖書館使用${darkMod ? `（黑暗 ${darkMod}%）` : ''}`, Math.max(5, state.skills['圖書館使用'] + darkMod), res => {
+              if (res.isFumble) { changeHp(-1, '倒下的古籍砸傷'); changeSan(-2, '書頁中的詭異黑影'); finishAction('west', '一疊厚重古籍倒塌砸中你（HP -1），書頁裡彷彿有東西蠕動（SAN -2）。', '大失敗！HP -1、SAN -2、掛鐘 +2。'); }
+              else if (res.isSuccess) { state.westFoundBook = true; addItem('dream_book', '《關於湯之夢》', '漆黑封面的怪書，點擊可重新閱讀全文。', 'dream_book'); finishAction('west', '你在書架最深處找到一本漆黑的書《關於湯之夢》。書皮潮濕而帶有黏性，表面沾附著散發甜香的黑色液體。', '獲得【《關於湯之夢》】。'); }
+              else finishAction('west', '書架上密密麻麻的書籍讓人眼花撩亂，暫時沒找到特別的書。', '檢定失敗。');
+            })
+          });
+        } else {
+          opts.push({ id: 'west_read_book', label: '閱讀《關於湯之夢》的內容', tag: '行動', action: () => { if (!state.westReadBook) { state.westReadBook = true; advanceClock(1); showEventBanner('已閱讀《關於湯之夢》，之後可於「檔案」重新閱讀。'); } openDoc('dream_book'); } });
+
+          if (!state.westNaturalAttempted) {
+            opts.push({
+              id: 'west_check_liquid', label: '檢查書皮上的黑色液體', tag: `博物學 ${state.skills['博物學']}%`,
+              action: () => rollD100('博物學（黑色液體的氣味）', state.skills['博物學'], res => {
+                state.westNaturalAttempted = true;
+                if (res.isSuccess) { state.westNaturalChecked = true; finishAction('west', '這層黑色黏液散發著一股異常甜膩的氣味，宛如某種未知植物的花蜜。', '察覺這像是花蜜般的甜香，可以進一步分析成分。'); }
+                else finishAction('west', '黏膩的黑液沾在指尖上，除了甜甜的氣味外你無法辨認來源。', '檢定失敗，無法進一步分析成分。');
+              })
+            });
+          } else if (state.westNaturalChecked && !state.westAnalyzeAttempted && !state.westIdentifiedPoison) {
+            opts.push({
+              id: 'west_analyze_liquid', label: '進一步研究黑色液體的成分', tag: '醫學/藥學',
+              action: () => rollD100('醫學/2 或 藥學（成分分析）', Math.max(Math.floor(state.skills['醫學'] / 2), state.skills['藥學']), res => {
+                state.westAnalyzeAttempted = true;
+                if (res.isSuccess) { state.westIdentifiedPoison = true; addItem('black_lotus_info', '黑蓮毒', '書皮上的黑色液體是以「黑蓮」精煉而成的劇毒。'); finishAction('west', '你推斷出真相——這不是墨水，而是以「黑蓮」提煉出的致命劇毒！', '成功辨識：書皮上的黑色液體是「黑蓮毒」。'); }
+                else finishAction('west', '沒有儀器輔助，你無法確定它的真實成分。', '檢定失敗，無法再次嘗試分析。');
+              })
+            });
+          }
+
+          if (state.northHasSilver && !state.westLiquidScraped) {
+            opts.push({
+              id: 'west_scrape_liquid', label: '用湯匙刮取書皮上的黑色液體', tag: '行動',
+              action: () => {
+                advanceClock(1); state.westLiquidScraped = state.westIdentifiedPoison = true;
+                addItem('scraped_liquid', '銀湯匙上的黑色液體', '你在書庫內用銀湯匙刮取了黑色黏液，銀白的匙面一接觸便迅速氧化發黑。');
+                finishAction('west', '你在書庫內用銀湯匙小心地刮下了一層黑色黏液，沒有把整本書帶走。\n銀白的匙面在接觸到黑色液體的瞬間便劇烈氧化發黑——你立刻明白這極可能是劇毒！', '已刮取黑色液體，且銀匙變黑確認為劇毒！');
+              }
+            });
+          }
+
+          if (state.girlFollowing && !state.girlDead) {
+            if (!state.girlTouchedLiquid) {
+              opts.push({ id: 'west_girl_touch', label: '讓少女碰觸書皮上的黑色液體', tag: '對話', action: () => { state.girlTouchedLiquid = true; advanceClock(1); finishAction('west', '少女安靜地用指尖輕輕沾了一點黑色液體。她皺起眉頭聞了聞，覺得黏膩且散發著甜香，隨即把手指擦在長袍上——單純觸碰並不會出事。', '確認單純碰觸不會致命。'); } });
+            }
+            if (!state.girlAteLiquid) {
+              opts.push({
+                id: 'west_girl_eat', label: '命令少女吃下／舔舐黑色液體', tag: '對話',
+                action: () => {
+                  state.girlAteLiquid = true; advanceClock(1);
+                  if (d(100) <= 35) {
+                    rollD100('SAN Check（少女中毒劇痛 0/1d3）', state.san, sr => {
+                      const done = () => finishAction('west', '少女服從地舔了一點黑色液體，不到十秒便痛苦地跪倒在地、喘息急促。好半晌她才撐住地板，蒼白的臉色毫無血色。', '確認這層黑色液體服下會致命！');
+                      if (!sr.isSuccess) changeSan(-d(3), '目睹少女因毒發劇痛倒地', done); else done();
+                    }, 0, false);
+                  } else {
+                    state.girlDead = true; state.girlFollowing = false;
+                    rollD100('SAN Check（少女毒發身亡 1/1d6）', state.san, sr => {
+                      changeSan(sr.isSuccess ? -1 : -d(6), '害死了無辜的白化症少女', () => finishAction('west', '少女沒有反抗，安靜地舔了一點黑色液體——短短一分鐘內，她便抱著胸口倒在血與冷汗中，心臟徹底停止了跳動。', '白化症少女死亡。'));
+                    }, 0, false);
+                  }
+                }
+              });
+            }
+          }
+
+          if (state.westDoorMonster && state.hasPistol && state.ammo > 0) {
+            opts.push({
+              id: 'west_shoot_monster', label: `朝黑色液狀生物開槍射擊（${state.ammo}/6）`, tag: `射擊 ${state.skills['射擊']}%`,
+              action: () => {
+                state.ammo -= 1; Sound.gunshot(); updateHUD();
+                rollD100('射擊（黑色液狀生物）', state.skills['射擊'], res => {
+                  if (res.isFumble) finishAction('west', handleGunFumble('west'), '大失敗！掛鐘 +2。');
+                  else if (res.isSuccess) finishAction('west', '子彈貫穿了黑色液體，但下一秒傷口便像泥漿般毫髮無傷地重新癒合了——子彈幾乎無效！', '命中但無效。');
+                  else finishAction('west', '子彈打在門框上彈飛，黑色液狀生物發出低沉的嘶鳴。', '射擊落空。');
+                });
+              }
+            });
+          }
+
+          if (!state.westDoorMonster) {
+            opts.push({
+              id: 'west_take_book_out', label: '帶著《關於湯之夢》走向門口', tag: '行動',
+              action: () => {
+                state.westBookTaken = state.westDoorMonster = true;
+                rollD100('閃避（木門融化時的黑液撲擊）', state.skills['閃避'], dodgeRes => {
+                  const hit = !dodgeRes.isSuccess, dmg = hit ? d(3) : 0;
+                  if (hit) changeHp(-dmg, '被黑色液狀生物抽打');
+                  rollD100('SAN Check（黑色液狀生物 1/1d10）', state.san, sr => {
+                    changeSan(sr.isSuccess ? -1 : -d(10), '門融化成黑色液狀生物', () => finishAction('west', hit ? `門框融化成張牙舞爪的「黑色液狀生物」，死死堵住了出口！你沒能躲開牠的甩擊，被打中受傷（HP -${dmg}）。` : '門框融化成張牙舞爪的「黑色液狀生物」，死死堵住了出口！所幸你反應及時，沒有被波及受傷。', '出口被黑色液狀生物堵住了！'));
+                  }, 0, false);
+                }, 0, true);
+              }
+            });
+          } else {
+            opts.push(
+              {
+                id: 'west_retry_book_out', label: '再次嘗試將書本帶出', tag: '閃避',
+                action: () => rollD100('閃避（硬闖黑色液狀生物）', state.skills['閃避'], res => {
+                  if (res.isSuccess) finishAction('west', '黑色液狀生物猛然抽來數道觸手，你驚險地翻滾閃過攻擊！\n\n一股毛骨悚然的直覺竄上脊背——感覺再硬拚只會死在這裡。', '驚險閃避！感覺再硬拚只會死在這裡。');
+                  else { const dmg = d(4); changeHp(-dmg, '硬闖遭黑色液狀生物重擊'); finishAction('west', `黑色液狀生物如鐵鞭般狠狠將你抽飛（HP -${dmg}），死死守住出口！\n\n一股毛骨悚然的直覺竄上脊背——感覺再硬拚只會死在這裡。`, `受傷 HP -${dmg}！感覺再硬拚只會死在這裡。`); }
+                })
+              },
+              {
+                id: 'west_put_book_back', label: '將《關於湯之夢》放回書庫桌上', tag: '行動',
+                action: () => {
+                  state.westBookTaken = state.westDoorMonster = false;
+                  finishAction('west', state.westLiquidScraped ? '你把書放回木桌（書皮上先前刮去黑液的痕跡仍在）——黑色液狀生物發出低沉嘶鳴，重新凝結回那扇華麗木門。' : '你把書放回木桌——黑色液狀生物發出低沉嘶鳴，重新凝結回那扇華麗木門。', '門已恢復原狀。');
+                }
+              }
+            );
+          }
+        }
+
+        opts.push({ id: 'west_back', label: '返回中央', tag: '移動', disabled: state.westDoorMonster, action: () => enterRoom('center') });
+        return { text, options: opts };
+      }
+
+      if (roomKey === 'north') {
+        const opts = [];
+        if (state.girlFollowing && !state.girlDead) {
+          opts.push({ id: 'north_girl_scout', label: '讓少女先確認這間房間', tag: '對話', action: () => { advanceClock(1); finishAction('north', '少女稍微探頭看了一圈明亮的廚房，臉色蒼白地搖了搖頭，表示裡面沒有會動的人影。', '少女確認過廚房沒有威脅。'); } });
+        }
+        if (!state.northCheckedPot) {
+          opts.push({
+            id: 'north_check_pot', label: '打開大鐵鍋檢查', tag: '行動',
+            action: () => {
+              state.northCheckedPot = true; advanceClock(1);
+              rollD100('SAN Check（鐵鍋內的切散屍體 1/1d6）', state.san, res => {
+                changeSan(res.isSuccess ? -1 : -d(6), '看見鐵鍋內被切散的屍體與血', () => finishAction('north', `你掀開鍋蓋——裡面竟是被切散的屍體殘骸與底部積滿的人血！${state.girlFollowing && !state.girlDead ? '\n身旁的少女忍不住發出一聲極小的抽氣，渾身發抖著退後了一步。' : ''}`, '大鐵鍋裡是切散的屍體與血。'));
+              }, 0, false);
+            }
+          });
+        } else if (state.soupWasted) {
+          opts.push({
+            id: 'north_refill_soup', label: '從大鐵鍋底部盛一碗紅湯', tag: '行動',
+            action: () => { state.soupWasted = state.soupLiquidAdded = state.soupTestedWithSilver = false; advanceClock(1); updateHUD(); finishAction('north', '你強忍反胃，從鐵鍋底部重新盛滿了一碗紅色液體，小心地端回中央房間的木碗中。', '已重新補足木碗中的湯。'); }
+          });
+        }
+
+        if (!state.northNoteRead) {
+          opts.push({ id: 'north_read_wall_note', label: '查看牆上的紙條', tag: '行動', action: () => { state.northNoteRead = true; addItem('kitchen_note', '廚房牆上的紙條', '點擊可重新閱讀。', 'kitchen_note'); showEventBanner('獲得【廚房牆上的紙條】。之後可於「檔案」重新閱讀。'); openDoc('kitchen_note'); renderOptions(getScene('north').options); } });
+        }
+        if (!state.northOpenedCabinet) {
+          opts.push({ id: 'north_open_cabinet', label: '打開櫥櫃檢查', tag: '行動', action: () => { state.northOpenedCabinet = true; advanceClock(1); finishAction('north', '你打開流理台櫥櫃，裡面整齊擺滿了閃亮的「銀色餐具」，其中有幾支銀湯匙與銀叉。', '發現裡面全是銀餐具。'); } });
+        } else if (!state.northHasSilver) {
+          opts.push({ id: 'north_take_silver', label: '拿取一支銀湯匙', tag: '行動', action: () => { state.northHasSilver = true; addItem('silver_spoon', '銀湯匙', '銀器碰到某些劇毒會變黑，也可用來刮取黏稠液體。'); finishAction('north', '你拿了一支銀湯匙收進口袋裡。', '獲得道具：【銀湯匙】。'); } });
+        }
+
+        opts.push({ id: 'north_back', label: '返回中央', tag: '移動', action: () => enterRoom('center') });
+        return { text: '推開白色推拉門，裡面異常明亮。瓦斯爐上的大鐵鍋冒著微弱熱氣，流理台下方有一個關著的櫥櫃，牆上貼著一張紙條。', options: opts };
+      }
+
+      if (roomKey === 'south') {
+        if (!state.southEntered) {
+          const opts = [
+            {
+              id: 'south_listen', label: '貼近鐵門傾聽門後動靜', tag: `聆聽 ${state.skills['聆聽']}%`,
+              action: () => rollD100('聆聽（南邊鐵門）', state.skills['聆聽'], res => {
+                state.southListened = true;
+                if (res.isFumble) { changeSan(-3, '門後猛烈的爪擊聲'); finishAction('south', '門後猛然傳來沉重的撞擊與非人低吼，震得你雙耳發痛（SAN -3）！', '大失敗！SAN -3、掛鐘 +2。'); }
+                else if (res.isSuccess) finishAction('south', '門後傳來沉重的拖行聲與激烈的呼吸聲，某種巨大的生物正在裡面徘徊。', '聽見了重物拖行與呼吸聲。');
+                else finishAction('south', '厚重的鐵門隔絕了大部分聲音。', '檢定失敗。');
+              })
+            },
+            {
+              id: 'south_peek', label: '從小窗窺視門後空間', tag: '行動',
+              action: () => {
+                if (!state.southSawHunter) {
+                  state.southSawHunter = true; advanceClock(1);
+                  rollD100('SAN Check（恐懼獵人 0/1d10）', state.san, res => {
+                    const show = () => finishAction('south', '小窗後方漆黑的禮堂裡，一隻長著巨翼與猙獰口器的怪物——「恐懼獵人」正盤旋徘徊著！\n門後的深處一片漆黑，你看不清深處還有什麼。', '目擊恐懼獵人！');
+                    if (!res.isSuccess) changeSan(-d(10), '透過小窗看見恐懼獵人', show); else show();
+                  }, 0, false);
+                } else { typeText('恐懼獵人依然在黑暗的禮堂中緩慢徘徊。距離太遠且光線昏暗，你看不清深處還有什麼。'); renderOptions(getScene('south').options); }
+              }
+            }
+          ];
+
+          if (state.southSawHunter && !state.southSawStatue) {
+            opts.push({
+              id: 'south_stare_deep', label: '在黑暗中凝視禮堂深處', tag: '偵查',
+              action: () => rollD100(`偵查（黑暗負修正 ${state.westHasCandle ? 0 : -15}%）`, Math.max(5, state.skills['偵查'] + (state.westHasCandle ? 0 : -15)), res => {
+                if (res.isSuccess) {
+                  state.southSawStatue = true;
+                  rollD100('SAN Check（黑暗中的雕像輪廓 0/1d6）', state.san, sr => {
+                    const show = () => finishAction('south', '在深處的黑暗中，你隱約看見一尊令人窒息的巨大象頭雕像輪廓。距離太遠且光線昏暗，你看不清深處還有什麼。', '看見了深處巨大雕像的輪廓。');
+                    if (!sr.isSuccess) changeSan(-d(6), '看見深處的巨大象頭雕像輪廓', show); else show();
+                  }, 0, false);
+                } else finishAction('south', '光線太暗了，除了恐懼獵人的黑影外什麼都看不清。', '檢定失敗。');
+              })
+            });
+          }
+
+          if (state.southSawHunter && state.hasPistol && state.ammo > 0) {
+            opts.push({
+              id: 'south_shoot_hunter', label: `透過小窗朝恐懼獵人開槍（${state.ammo}/6）`, tag: `射擊 ${state.skills['射擊']}%`,
+              action: () => {
+                state.ammo -= 1; Sound.gunshot(); updateHUD();
+                rollD100('射擊（恐懼獵人）', state.skills['射擊'], res => {
+                  if (res.isFumble) finishAction('south', handleGunFumble('south'), '大失敗！掛鐘 +2。');
+                  else if (res.isSuccess) finishAction('south', '子彈擊中了恐懼獵人，但 .22 子彈只在牠堅硬表皮擦出火星——怪物猛然轉頭撞擊鐵門咆哮！', '命中但幾乎無效。');
+                  else finishAction('south', '子彈打在鐵框上彈開，驚動了門後的怪物！', '射擊落空。');
+                });
+              }
+            });
+          }
+
+          if (state.girlFollowing && !state.girlDead) {
+            opts.push({
+              id: 'south_girl_scout', label: '讓少女先確認這間房間', tag: '對話',
+              action: () => {
+                state.girlDead = state.girlDeadInSouth = true; state.girlFollowing = false; advanceClock(1);
+                rollD100('SAN Check（少女慘叫被撕碎 0/1d3）', state.san, res => {
+                  const done = () => finishAction('south', '少女沉默地點點頭，推開厚重鐵門走了進去。幾秒後門內爆發出淒厲的慘叫與骨肉被撕裂的聲音，隨即歸於死寂。', '白化症少女已死亡。');
+                  if (!res.isSuccess) changeSan(-d(3), '聽見少女在禮堂裡被撕碎', done); else done();
+                }, 0, false);
+              }
+            });
+          }
+
+          opts.push(
+            {
+              id: 'south_enter', label: '推開厚重鐵門直接走進去', tag: '行動',
+              action: () => {
+                if (!state.girlDeadInSouth) {
+                  advanceClock(1);
+                  rollD100('SAN Check（直面恐懼獵人 0/1d10）', state.san, res => { if (!res.isSuccess) { state.san = Math.max(0, state.san - d(10)); updateHUD(); } triggerEnding('bad_hunter'); }, 0, false);
+                } else {
+                  state.southEntered = state.southSawStatue = true; advanceClock(1);
+                  finishAction('south', '你推開厚重的鐵門走了進去。空氣中瀰漫著濃烈的血腥味，恐懼獵人正低頭進食著地上的殘骸，暫時沒有注意到你。\n深處的巨大象頭雕像前方，確實立著一塊刻滿文字的石板。', '你潛入了禮堂深處！');
+                }
+              }
+            },
+            { id: 'south_back', label: '返回中央', tag: '移動', action: () => enterRoom('center') }
+          );
+          return { text: `一扇極為厚重的鐵門矗立在眼前，門上方有一個可以窺視的小窗。${state.girlFollowing && !state.girlDead ? '\n少女不安地緊緊抓著你的衣角，連呼吸都變得極輕。' : ''}`, options: opts };
+        }
+
+        const opts = [];
+        if (!state.southFoundHiddenNote) {
+          opts.push({
+            id: 'south_search_tablet', label: '仔細搜尋石板附近', tag: `偵查 ${state.skills['偵查']}%`,
+            action: () => rollD100(`偵查（石板附近${state.westHasCandle ? '' : '，黑暗 -15%'}）`, Math.max(5, state.skills['偵查'] + (state.westHasCandle ? 0 : -15)), res => {
+              if (res.isSuccess) { state.southFoundHiddenNote = true; addItem('hidden_note', '石板旁的隱藏紙條', '點擊可重新閱讀。', 'hidden_note'); openDoc('hidden_note'); finishAction('south', undefined, '獲得【石板旁的隱藏紙條】！（回中央可抬頭觀察燈泡）'); }
+              else finishAction('south', '沒有找到額外的線索。', '檢定失敗。');
+            })
+          });
+        }
+        if (!state.southReadTablet) {
+          opts.push({
+            id: 'south_read_tablet', label: '花時間解讀石板上的文字', tag: '行動',
+            action: () => {
+              state.southReadTablet = true; advanceClock(2); state.mythos += 6;
+              rollD100('SAN Check（解讀石板 1d3/1d6+1）', state.san, res => {
+                changeSan(res.isSuccess ? -d(3) : -(d(6) + 1), '得知夏烏戈納爾・法格恩與夢境真相', () => { addItem('tablet_truth', '禮堂石板的銘文', '點擊可重新閱讀。', 'tablet_truth'); openDoc('tablet_truth'); finishAction('south', undefined, '解讀完成：克蘇魯神話 +6%、掛鐘 +2。'); });
+              }, 0, false);
+            }
+          });
+        }
+        opts.push({ id: 'south_deep_back', label: '悄聲退回中央', tag: '移動', action: () => enterRoom('center') });
+        return { text: '你身處漆黑的禮堂深處，巨大象頭雕像的壓迫感令人窒息。不遠處傳來恐懼獵人咀嚼的聲響，雕像前方立著一塊古老的石板。', options: opts };
+      }
+    }
+
+    // =========================================================
+    // 6. 多結局系統（資料表驅動）
+    // =========================================================
+    const ENDINGS = {
+      true_end: {
+        fx: () => { Sound.thunderBoom(); triggerFx('whiteout-overlay'); state.san = Math.min(state.maxSan, state.san + d(6)); },
+        badge: 'TRUE END', title: '雙人生還：從毒夢中醒來', status: '共同生還', barColor: '#4f8a65',
+        desc: '你與少女各自喝下了那碗有毒的湯。毒性被分攤後，你們硬生生撐過了劇痛。\n\n視野染上一片刺眼的純白，耳邊響起如雷貫耳的吼聲：\n「勇敢之人！吾許你返回現世！」\n\n當你再次睜開雙眼時，你回到了真實世界的清晨。身旁不遠處，那名白化症少女正安穩地呼吸著——她跟你一起回到了現實。'
+      },
+      normal_end: {
+        fx: () => { Sound.thunderBoom(); triggerFx('whiteout-overlay'); },
+        badge: 'NORMAL END', title: '獨自脫離夢境', status: '生還', barColor: '#a68c53',
+        desc: '劇毒撕裂了你的內臟，但你憑藉體質硬生生撐了過去。\n視野被純白吞沒，耳邊響起如雷貫耳的吼聲：\n「勇敢之人！吾許你返回現世！」\n\n你在原本的世界醒了過來，活了下來。'
+      },
+      bad_poison_wake: {
+        fx: () => { Sound.thunderBoom(); triggerFx('whiteout-overlay'); state.hp = 0; },
+        badge: 'ESCAPE', title: '脫離夢境（苦痛醒來）', status: '痛苦醒來', barColor: '#a67b53',
+        desc: '黑蓮毒的甜香轉化為無法忍受的劇痛，你在幻覺中心臟衰竭、當場死亡——\n\n然而下一秒視野染白，如雷貫耳的吼聲響起：\n「勇敢之人！吾許你返回現世！」\n\n你在現實的床上醒來迎接黎明，唯獨那段死亡體驗清晰得令人終生難忘。'
+      },
+      bad_poison_shared_wake: {
+        fx: () => { Sound.thunderBoom(); triggerFx('whiteout-overlay'); state.hp = 0; },
+        badge: 'ESCAPE', title: '脫離夢境（苦痛醒來）', status: '雙雙驚醒', barColor: '#a67b53',
+        desc: '黑蓮毒的甜香瞬間轉化為無法忍受的劇痛，你們在幻覺中心臟衰竭而死——\n\n然而下一秒純白吞沒一切，如雷貫耳的吼聲響起：\n「勇敢之人！吾許你返回現世！」\n\n你們都在現實的清晨驚醒了過來。'
+      },
+      timeout_poison_escape_insane: {
+        fx: () => { triggerVisualShake(true, true); triggerFx('void-overlay'); state.san = state.hp = 0; },
+        badge: 'MADNESS ESCAPE', title: '逾時脫逃：凝視深淵者', status: '發瘋醒來', barColor: '#662d73',
+        desc: '時限已經過了——視野沒有染上純白，耳邊也沒有那道仁慈的宣告。\n在毒效蔓延全身的一分鐘裡，南邊鐵門轟然碎裂，夏烏戈納爾・法格恩龐大而不可名狀的真身降臨在你眼前。\n\n就在祂即將碾碎你的前一秒，黑蓮毒終於奪走了你的心跳，硬生生將靈魂扯出了夢境。\n\n你雖然醒在了現實世界的床上，但那最後一瞥所見的古神真容已徹底燒毀了你的理智。你永遠發瘋了。'
+      },
+      timeout_poison_escape_insane_shared: {
+        fx: () => { triggerVisualShake(true, true); triggerFx('void-overlay'); state.san = state.hp = 0; },
+        badge: 'MADNESS ESCAPE', title: '逾時脫逃：凝視深淵者', status: '逃離但發瘋', barColor: '#662d73',
+        desc: '時限已經過了——視野沒有染上純白，耳邊也沒有那道仁慈的宣告。\n在毒效蔓延全身的一分鐘裡，南邊鐵門轟然碎裂，夏烏戈納爾・法格恩龐大而不可名狀的真身降臨在你們眼前。\n\n就在祂即將碾碎你們的前一秒，黑蓮毒終於奪走了你們的心跳，硬生生將靈魂扯出了夢境。\n\n你與少女雖然回到了現實，但那最後一瞥所見的古神真容已徹底燒毀了你們的理智。從此以後，沒有人能理解你們嘴裡發出的淒厲囈語。'
+      },
+      timeout_poison_killed: {
+        fx: () => { triggerVisualShake(true, true); triggerFx('slash-overlay'); triggerFx('void-overlay'); state.hp = 0; },
+        badge: 'BAD END (TIMEOUT)', title: '毒發未及：邪神降臨', status: '遭邪神殺害', barColor: '#4a156b',
+        desc: '你在最後一刻飲下了毒湯，但視野始終沒有染上純白。\n黑蓮毒需要整整一分鐘才能奪走性命——而在那之前，夏烏戈納爾・法格恩已經撕裂了鐵門，無邊的暗影與巨力瞬間將你徹底碾碎。'
+      },
+      timeout_poison_killed_shared: {
+        fx: () => { triggerVisualShake(true, true); triggerFx('slash-overlay'); triggerFx('void-overlay'); state.hp = 0; },
+        badge: 'BAD END (TIMEOUT)', title: '毒發未及：邪神降臨', status: '遭邪神殺害', barColor: '#4a156b',
+        desc: '你與少女在最後一刻飲下了毒湯，但視野始終沒有染上純白。\n黑蓮毒需要整整一分鐘才能奪走性命——而在那之前，夏烏戈納爾・法格恩已經撕裂了鐵門，無邊的暗影與巨力瞬間將你與少女徹底碾碎。'
+      },
+      bad_time: {
+        fx: () => { triggerVisualShake(true, true); triggerFx('void-overlay'); },
+        badge: 'BAD END 2', title: '燈泡熄滅：古神甦醒', status: '失蹤／吞噬', barColor: '#4a156b',
+        desc: '最後一絲微光徹底熄滅。南邊厚重的鐵門轟然碎裂，夏烏戈納爾・法格恩降臨在中央房間——你成為了祂新的祭品。'
+      },
+      bad_hp: {
+        fx: () => triggerVisualShake(true),
+        badge: 'BAD END 3', title: '力竭倒下', status: '死亡', barColor: '#9e1c1c',
+        desc: '傷勢耗盡了你最後的體力，你再也無法站起來。'
+      },
+      bad_hunter: {
+        fx: () => { triggerVisualShake(true, true); triggerFx('slash-overlay'); state.hp = 0; },
+        badge: 'BAD END 4', title: '慘遭撕裂：恐懼獵人', status: '死亡', barColor: '#b81d1d',
+        desc: '你推開厚重的鐵門走入黑暗——恐懼獵人瞬間撲向了你，在你來得及尖叫之前，鋒利的利爪與口器便將你徹底撕碎。'
+      },
+      bad_san: {
+        fx: () => triggerFx('void-overlay'),
+        badge: 'INSANITY END', title: '永久瘋狂', status: '永久瘋狂', barColor: '#662d73',
+        desc: '理智在恐懼中徹底崩解。從此以後，你微笑著坐在中央木椅上，等待下一個醒來的迷途者。'
+      }
+    };
+
+    function triggerEnding(type) {
+      if (typeTimer) clearInterval(typeTimer);
+      if (diceTimer) { clearInterval(diceTimer); diceTimer = null; }
+      $('game-screen').classList.add('hidden');
+      $('ending-screen').classList.remove('hidden');
+      $('back-to-creator-btn').classList.add('hidden');
+      document.body.classList.remove('bulb-flicker', 'bulb-dim', 'bulb-critical', 'bulb-out', 'insane-mode', 'has-candle');
+
+      const end = ENDINGS[type] || ENDINGS.bad_san;
+      end.fx();
+      $('ending-badge').textContent = end.badge;
+      $('ending-title').textContent = end.title;
+      $('ending-desc').textContent = end.desc;
+      $('end-status').textContent = end.status;
+      $('end-hp').textContent = `${state.hp}/${state.maxHp}`;
+      $('end-san').textContent = `${state.san}/${state.maxSan}`;
+      $('end-clock').textContent = `${state.clock}/${state.maxClock}`;
+      $('ending-bar').style.backgroundColor = end.barColor;
+    }
+
+    // =========================================================
+    // 7. 啟動、重試與彈窗渲染綁定
+    // =========================================================
+    function resetView(toGame) {
+      if (typeTimer) clearInterval(typeTimer);
+      if (diceTimer) { clearInterval(diceTimer); diceTimer = null; }
+      closeAllModals();
+      $('dice-modal').classList.add('hidden');
+      document.body.classList.remove('bulb-flicker', 'bulb-dim', 'bulb-critical', 'bulb-out', 'insane-mode', 'has-candle');
+      $('creator-screen').classList.toggle('hidden', toGame);
+      $('game-screen').classList.toggle('hidden', !toGame);
+      $('back-to-creator-btn').classList.toggle('hidden', !toGame);
+      $('ending-screen').classList.add('hidden');
+    }
+
+    function launchGame() {
+      resetView(true);
+      state = createGameState(savedBuild);
+      addLog(`調查員【${state.name}】（${state.archetype}）進入劇本《有毒的湯》v14。`);
+      enterRoom('intro');
+    }
+
+    $('start-game-btn').addEventListener('click', () => {
+      if (activeTab === 'pointbuy' && (creatorData.pbAttrPool > 0 || creatorData.pbSkillPool > 0)) {
+        const warn = $('creator-warning');
+        warn.textContent = `提醒：尚有未分配點數（屬性 ${creatorData.pbAttrPool}、技能 ${creatorData.pbSkillPool}），直接再點一次即可開始。`;
+        warn.classList.remove('hidden');
+      }
+      savedBuild = { name: ($('char-name-input').value || '').trim() || '無名氏', archetype: creatorData.archetype, attrs: { ...creatorData.attrs }, skills: { ...creatorData.skills } };
+      launchGame();
+    });
+
+    $('replay-same-btn').addEventListener('click', launchGame);
+    $('replay-creator-btn').addEventListener('click', () => resetView(false));
+    $('back-to-creator-btn').addEventListener('click', () => { if (confirm('確定要放棄目前進度並重新建立角色嗎？')) resetView(false); });
+    $('audio-toggle-btn').addEventListener('click', () => {
+      const on = Sound.toggle();
+      $('audio-icon').textContent = on ? '🔊' : '🔇';
+      $('audio-label').textContent = on ? '音效：開' : '音效：關';
+    });
+
+    $('sheet-toggle-btn').addEventListener('click', () => {
+      $('sheet-stats-grid').innerHTML = ATTR_KEYS.map(k => `<div class="bg-[#121014] border border-[#2e2725] rounded-lg px-2.5 py-2 flex justify-between"><span class="text-[#9a8f80]">${k}</span><strong class="text-[#e8e0d2]">${state.attrs[k]}</strong></div>`).join('');
+      $('sheet-skills-grid').innerHTML = SKILL_KEYS.map(k => `<div class="bg-[#121014] border border-[#2e2725] rounded-lg px-2.5 py-2 flex justify-between"><span class="text-[#9a8f80]">${k}</span><strong class="text-[#b89862]">${state.skills[k]}%</strong></div>`).join('');
+      const mythosEl = $('sheet-mythos-wrap');
+      mythosEl.classList.toggle('hidden', state.mythos <= 0);
+      if (state.mythos > 0) mythosEl.textContent = `克蘇魯神話技能：${state.mythos}%`;
+
+      const itemsEl = $('sheet-items-list');
+      itemsEl.innerHTML = state.inventory.length === 0
+        ? '<p class="text-[#8a8073] text-xs py-2">尚未獲得任何線索或物品。</p>'
+        : state.inventory.map(i => `<div class="bg-[#121014] border border-[#332b29] rounded-lg p-3 ${i.docKey ? 'cursor-pointer hover:border-[#b89862]' : ''}" ${i.docKey ? `data-doc="${i.docKey}"` : ''}><div class="font-bold text-[#e8e0d2] flex justify-between"><span>${i.name}</span>${i.docKey ? '<span class="text-[10px] text-[#b89862]">點擊閱讀</span>' : ''}</div><div class="text-xs text-[#a69b8c] mt-1">${i.desc}</div></div>`).join('');
+      itemsEl.querySelectorAll('[data-doc]').forEach(el => el.onclick = () => openDoc(el.dataset.doc));
+
+      const destWrap = $('sheet-destroyed-wrap');
+      destWrap.classList.toggle('hidden', state.destroyed.length === 0);
+      if (state.destroyed.length > 0) {
+        $('sheet-destroyed-list').innerHTML = state.destroyed.map(i => `<div class="bg-[#1c1111] border border-[#6b2020] rounded-lg p-3"><div class="font-bold text-[#e06666] line-through">${i.name}</div><div class="text-xs text-[#b88686] mt-1">${i.reason}</div></div>`).join('');
+      }
+      $('sheet-modal').classList.remove('hidden');
+    });
+
+    $('log-toggle-btn').addEventListener('click', () => {
+      $('log-list').innerHTML = state.logs.map(l => `<div class="border-b border-[#26201f] pb-1.5">${l}</div>`).join('');
+      $('log-modal').classList.remove('hidden');
+    });
+
+    renderCreator();
+  })();
+  </script>
+</body>
+</html>
