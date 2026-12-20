@@ -1061,7 +1061,7 @@
               })
             });
           }
-          if (state.northHasSilver && !state.vialSilverTested) {
+          if (state.northHasSilver && !state.vialSilverTested && !state.vialIdentifiedPoison) {
             opts.push({
               id: 'center_test_vial_silver', label: '用銀湯匙沾取小瓶子裡的液體', tag: '行動',
               action: () => { advanceClock(1); state.vialSilverTested = state.vialIdentifiedPoison = true; addItem('silver_proof', '銀匙試毒結果', '銀湯匙碰到黑色液體後立刻變黑。'); finishAction('center', '銀白的湯匙一碰到瓶中的黑色液體，匙面瞬間劇烈氧化發黑！這是極強烈的劇毒。', '銀湯匙變黑！確認這是劇毒。'); }
@@ -1093,7 +1093,7 @@
           });
         }
 
-        if (state.northHasSilver && state.soupLiquidAdded && !state.soupTestedWithSilver && !state.soupWasted) {
+        if (state.northHasSilver && state.soupLiquidAdded && !state.soupTestedWithSilver && !state.soupWasted && !state.vialIdentifiedPoison) {
           opts.push({
             id: 'center_test_soup_silver', label: '用銀湯匙沾一下碗裡的湯', tag: '行動',
             action: () => { advanceClock(1); state.soupTestedWithSilver = true; updateHUD(); finishAction('center', '銀湯匙一接觸到湯面，銀白的匙尖立刻迅速氧化變黑！這碗湯裡確實含有劇毒。', '銀湯匙變黑了！已確認這碗湯確實「有毒」。'); }
@@ -1220,7 +1220,7 @@
         }
 
         const opts = [{
-          id: 'east_search', label: '在黑暗中摸索檢查房間', tag: '偵查',
+          id: 'east_search', label: state.westHasCandle ? '持燭仔細檢查房間' : '在黑暗中摸索檢查房間', tag: `偵查 ${Math.max(5, state.skills['偵查'] + (state.westHasCandle ? 0 : -20))}%`,
           action: () => {
             const mod = state.westHasCandle ? 0 : -20;
             rollD100(`偵查（黑暗負修正 ${mod}%）`, Math.max(5, state.skills['偵查'] + mod), res => {
@@ -1291,7 +1291,7 @@
 
         if (!state.westFoundBook) {
           opts.push({
-            id: 'west_search_books', label: '翻閱書架上的書籍', tag: `圖書館 ${state.skills['圖書館使用']}%`,
+            id: 'west_search_books', label: '翻閱書架上的書籍', tag: `圖書館 ${Math.max(5, state.skills['圖書館使用'] + darkMod)}%`,
             action: () => rollD100(`圖書館使用${darkMod ? `（黑暗 ${darkMod}%）` : ''}`, Math.max(5, state.skills['圖書館使用'] + darkMod), res => {
               if (res.isFumble) { changeHp(-1, '倒下的古籍砸傷'); changeSan(-2, '書頁中的詭異黑影'); finishAction('west', '一疊厚重古籍倒塌砸中你（HP -1），書頁裡彷彿有東西蠕動（SAN -2）。', '大失敗！HP -1、SAN -2、掛鐘 +2。'); }
               else if (res.isSuccess) { state.westFoundBook = true; addItem('dream_book', '《關於湯之夢》', '漆黑封面的怪書，點擊可重新閱讀全文。', 'dream_book'); finishAction('west', '你在書架最深處找到一本漆黑的書《關於湯之夢》。書皮潮濕而帶有黏性，表面沾附著散發甜香的黑色液體。', '獲得【《關於湯之夢》】。'); }
@@ -1441,7 +1441,8 @@
         }
 
         opts.push({ id: 'north_back', label: '返回中央', tag: '移動', action: () => enterRoom('center') });
-        return { text: '推開白色推拉門，裡面異常明亮。瓦斯爐上的大鐵鍋冒著微弱熱氣，流理台下方有一個關著的櫥櫃，牆上貼著一張紙條。', options: opts };
+        const cabinetText = state.northHasSilver ? '流理台下方的櫥櫃已經翻找過，裡面的銀湯匙已被你拿走。' : '流理台下方有一個關著的櫥櫃';
+        return { text: `推開白色推拉門，裡面異常明亮。瓦斯爐上的大鐵鍋冒著微弱熱氣，${cabinetText}，牆上貼著一張紙條。`, options: opts };
       }
 
       if (roomKey === 'south') {
@@ -1485,7 +1486,7 @@
             });
           }
 
-          if (state.southSawHunter && state.hasPistol && state.ammo > 0) {
+          if (state.southSawHunter && !state.girlDeadInSouth && state.hasPistol && state.ammo > 0) {
             opts.push({
               id: 'south_shoot_hunter', label: `透過小窗朝恐懼獵人開槍（${state.ammo}/6）`, tag: `射擊 ${state.skills['射擊']}%`,
               action: () => {
@@ -1533,7 +1534,7 @@
         const opts = [];
         if (!state.southFoundHiddenNote) {
           opts.push({
-            id: 'south_search_tablet', label: '仔細搜尋石板附近', tag: `偵查 ${state.skills['偵查']}%`,
+            id: 'south_search_tablet', label: '仔細搜尋石板附近', tag: `偵查 ${Math.max(5, state.skills['偵查'] + (state.westHasCandle ? 0 : -15))}%`,
             action: () => rollD100(`偵查（石板附近${state.westHasCandle ? '' : '，黑暗 -15%'}）`, Math.max(5, state.skills['偵查'] + (state.westHasCandle ? 0 : -15)), res => {
               if (res.isSuccess) { state.southFoundHiddenNote = true; addItem('hidden_note', '石板旁的隱藏紙條', '點擊可重新閱讀。', 'hidden_note'); openDoc('hidden_note'); finishAction('south', undefined, '獲得【石板旁的隱藏紙條】！（回中央可抬頭觀察燈泡）'); }
               else finishAction('south', '沒有找到額外的線索。', '檢定失敗。');
