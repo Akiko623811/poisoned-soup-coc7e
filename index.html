@@ -182,7 +182,7 @@
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button id="audio-toggle-btn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm border border-[#3b312e] bg-[#19171b] hover:border-[#b89862] text-[#d8cfc2] transition flex items-center gap-1.5">
-          <span id="audio-icon">🔇</span><span id="audio-label">音效：關</span>
+          <span id="audio-icon">🔊</span><span id="audio-label">音效：開</span>
         </button>
         <button id="back-to-creator-btn" type="button" class="hidden px-3.5 py-1.5 rounded-lg text-xs sm:text-sm border border-[#3b312e] bg-[#19171b] hover:border-[#b82929] text-[#d8cfc2] transition">重創角色</button>
       </div>
@@ -419,7 +419,13 @@
     // 1. Web Audio API 合成音效（精簡底層）
     // =========================================================
     const Sound = {
-      enabled: false, ctx: null, droneGain: null, oscs: [],
+      enabled: true, ctx: null, droneGain: null, oscs: [],
+      init() {
+        if (!this.enabled) return;
+        this.ctx ??= new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx?.state === 'suspended') this.ctx.resume();
+        this.startDrone();
+      },
       toggle() {
         this.enabled = !this.enabled;
         if (this.enabled) {
@@ -552,7 +558,7 @@
     // =========================================================
     // 3. 角色創建與彈窗控制
     // =========================================================
-    let activeTab = 'preset', selectedPreset = 'detective';
+    let activeTab = 'preset', selectedPreset = 'detective', pbWarned = false;
     let creatorData = { archetype: '私家偵探', attrs: { ...PRESETS.detective.attrs }, skills: { ...PRESETS.detective.skills }, pbAttrPool: 0, pbSkillPool: 0 };
     let savedBuild = null, state = null, typeTimer = null, diceTimer = null, currentFullText = '', isTyping = false;
 
@@ -621,6 +627,7 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${activeTab}`));
       $('creator-warning').classList.add('hidden');
+      pbWarned = false;
       if (activeTab === 'preset') {
         const p = PRESETS[selectedPreset];
         creatorData = { archetype: p.archetype, attrs: { ...p.attrs }, skills: { ...p.skills }, pbAttrPool: 0, pbSkillPool: 0 };
@@ -992,7 +999,7 @@
           });
         } else if (!state.noteBackRead) {
           opts.push({
-            id: 'center_check_back', label: '翻看紙條背面', tag: '偵查',
+            id: 'center_check_back', label: '翻看紙條背面', tag: `偵查 ${Math.max(5, state.skills['偵查'] + darkMod)}%`,
             action: () => rollD100(`偵查（翻看紙條背面${darkMod ? ` ${darkMod}%` : ''}）`, Math.max(5, state.skills['偵查'] + darkMod), res => {
               if (res.isFumble) { destroyItem('note_warn', '正面警告紙條', '你不小心撕破了邊角並沾滿紅液。'); changeSan(-2, '紙條割傷手指沾染紅液'); finishAction('center', '慌亂中你撕破了警告紙條的一角。', '大失敗！掛鐘 +2、SAN -2。'); }
               else if (res.isSuccess) {
@@ -1018,7 +1025,7 @@
           });
         } else if (state.southFoundHiddenNote && !state.bulbNoticed && !state.bulbOpened && !state.lightOut) {
           opts.push({
-            id: 'center_look_bulb', label: '抬頭觀察燈泡', tag: '偵查',
+            id: 'center_look_bulb', label: '抬頭觀察燈泡', tag: `偵查 ${Math.max(5, state.skills['偵查'] + darkMod)}%`,
             action: () => rollD100(`偵查（觀察天花板燈泡${darkMod ? ` ${darkMod}%` : ''}）`, Math.max(5, state.skills['偵查'] + darkMod), res => {
               if (res.isSuccess) { state.bulbNoticed = true; finishAction('center', '你想起禮堂紙條上寫著「正中間孱弱之太陽」——仔細一瞧，泛黃的燈泡玻璃內部似乎晃動著不自然的暗影與液體反光！', '發現燈泡內部藏有異物！'); }
               else finishAction('center', '光線不太穩定，暫時看不出裡面的細節。', '檢定失敗。');
@@ -1071,7 +1078,7 @@
 
         if (!state.soupWasted && !state.soupObserved) {
           opts.push({
-            id: 'center_observe_soup', label: '觀察這碗湯', tag: '偵查/醫學',
+            id: 'center_observe_soup', label: '觀察這碗湯', tag: `偵查/醫學 ${Math.max(5, Math.max(state.skills['偵查'], state.skills['醫學']) + darkMod)}%`,
             action: () => rollD100(`偵查／醫學（觀察紅湯${darkMod ? ` ${darkMod}%` : ''}）`, Math.max(5, Math.max(state.skills['偵查'], state.skills['醫學']) + darkMod), res => {
               state.soupObserved = true;
               if (res.isSuccess) { state.knowsBloodOnly = true; updateHUD(); finishAction('center', '你湊近細看，這碗紅色液體幾乎沒有香味，表面凝著極薄的暗紅膜層，質感異常溫熱濃稠——極像是「血液」。', '觀察結果：這碗液體極可能是血液。'); }
@@ -1223,7 +1230,7 @@
           id: 'east_search', label: state.westHasCandle ? '持燭仔細檢查房間' : '在黑暗中摸索檢查房間', tag: `偵查 ${Math.max(5, state.skills['偵查'] + (state.westHasCandle ? 0 : -20))}%`,
           action: () => {
             const mod = state.westHasCandle ? 0 : -20;
-            rollD100(`偵查（黑暗負修正 ${mod}%）`, Math.max(5, state.skills['偵查'] + mod), res => {
+            rollD100(mod < 0 ? `偵查（黑暗負修正 ${mod}%）` : '偵查（持燭照明）', Math.max(5, state.skills['偵查'] + mod), res => {
               if (res.isFumble) { changeHp(-1, '被雜物割傷'); changeSan(-2, '摸到冰冷黏膩的東西'); finishAction('east', `${candlePrefix}你在慌亂中撞上硬物（HP -1），指尖彷彿掃過了冰冷的皮膚（SAN -2）。`, '大失敗！HP -1、SAN -2、掛鐘 +2。'); }
               else if (res.isSuccess) {
                 state.eastFigureSeen = state.eastSlaveNoteRead = true;
@@ -1299,7 +1306,7 @@
             })
           });
         } else {
-          opts.push({ id: 'west_read_book', label: '閱讀《關於湯之夢》的內容', tag: '行動', action: () => { if (!state.westReadBook) { state.westReadBook = true; advanceClock(1); showEventBanner('已閱讀《關於湯之夢》，之後可於「檔案」重新閱讀。'); } openDoc('dream_book'); } });
+          opts.push({ id: 'west_read_book', label: '閱讀《關於湯之夢》的內容', tag: '行動', action: () => { if (!state.westReadBook) { state.westReadBook = true; advanceClock(1); if (checkFatalEndings()) return; showEventBanner('已閱讀《關於湯之夢》，之後可於「檔案」重新閱讀。'); } openDoc('dream_book'); } });
 
           if (!state.westNaturalAttempted) {
             opts.push({
@@ -1441,7 +1448,7 @@
         }
 
         opts.push({ id: 'north_back', label: '返回中央', tag: '移動', action: () => enterRoom('center') });
-        const cabinetText = state.northHasSilver ? '流理台下方的櫥櫃已經翻找過，裡面的銀湯匙已被你拿走。' : '流理台下方有一個關著的櫥櫃';
+        const cabinetText = state.northHasSilver ? '流理台下方的櫥櫃已經翻找過，裡面的銀湯匙已被你拿走' : (state.northOpenedCabinet ? '流理台下方的櫥櫃已經打開，裡面整齊擺滿了閃亮的銀色餐具' : '流理台下方有一個關著的櫥櫃');
         return { text: `推開白色推拉門，裡面異常明亮。瓦斯爐上的大鐵鍋冒著微弱熱氣，${cabinetText}，牆上貼著一張紙條。`, options: opts };
       }
 
@@ -1473,7 +1480,7 @@
 
           if (state.southSawHunter && !state.southSawStatue) {
             opts.push({
-              id: 'south_stare_deep', label: '在黑暗中凝視禮堂深處', tag: '偵查',
+              id: 'south_stare_deep', label: '在黑暗中凝視禮堂深處', tag: `偵查 ${Math.max(5, state.skills['偵查'] + (state.westHasCandle ? 0 : -15))}%`,
               action: () => rollD100(`偵查（黑暗負修正 ${state.westHasCandle ? 0 : -15}%）`, Math.max(5, state.skills['偵查'] + (state.westHasCandle ? 0 : -15)), res => {
                 if (res.isSuccess) {
                   state.southSawStatue = true;
@@ -1666,11 +1673,15 @@
     }
 
     $('start-game-btn').addEventListener('click', () => {
-      if (activeTab === 'pointbuy' && (creatorData.pbAttrPool > 0 || creatorData.pbSkillPool > 0)) {
+      if (activeTab === 'pointbuy' && !pbWarned && (creatorData.pbAttrPool > 0 || creatorData.pbSkillPool > 0)) {
+        pbWarned = true;
         const warn = $('creator-warning');
         warn.textContent = `提醒：尚有未分配點數（屬性 ${creatorData.pbAttrPool}、技能 ${creatorData.pbSkillPool}），直接再點一次即可開始。`;
         warn.classList.remove('hidden');
+        return;
       }
+      pbWarned = false;
+      $('creator-warning').classList.add('hidden');
       savedBuild = { name: ($('char-name-input').value || '').trim() || '無名氏', archetype: creatorData.archetype, attrs: { ...creatorData.attrs }, skills: { ...creatorData.skills } };
       launchGame();
     });
@@ -1710,6 +1721,7 @@
       $('log-modal').classList.remove('hidden');
     });
 
+    ['pointerdown', 'keydown'].forEach(evt => document.addEventListener(evt, () => Sound.init(), { once: true, passive: true }));
     renderCreator();
   })();
   </script>
